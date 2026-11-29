@@ -12,7 +12,7 @@ import { createMemo, omit } from 'solid-js'
 interface BaseInertiaLinkProps extends LinkComponentBaseProps {
   /** Tag name or component to render instead of `a`. */
   as?: ValidComponent
-  onClick?: JSX.EventHandlerUnion<HTMLElement, MouseEvent>
+  onClick?: JSX.EventHandler<HTMLElement, MouseEvent>
   ref?: (el: HTMLElement) => void
   children?: JSX.Element
 }
@@ -47,7 +47,11 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
   const tag = createMemo(() => {
     const as = props.as ?? 'a'
 
-    return typeof as === 'string' && as.toLowerCase() === 'a' && method() !== 'get' ? 'button' : as
+    if (typeof as !== 'string' || as.toLowerCase() !== 'a') {
+      return as
+    }
+
+    return method() !== 'get' ? 'button' : 'a'
   })
   const Tag = dynamic(tag)
 
@@ -62,9 +66,7 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
   })
 
   const handleClick: JSX.EventHandler<HTMLElement, MouseEvent> = (event) => {
-    if (typeof props.onClick === 'function') {
-      props.onClick(event)
-    }
+    props.onClick?.(event)
 
     if (shouldIntercept(event)) {
       event.preventDefault()
@@ -74,10 +76,13 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
         method: method(),
         preserveScroll: props.preserveScroll ?? false,
         preserveState: props.preserveState ?? method() !== 'get',
+        preserveUrl: props.preserveUrl ?? false,
         replace: props.replace ?? false,
         only: props.only ?? [],
         except: props.except ?? [],
         headers: props.headers ?? {},
+        async: props.async ?? false,
+        viewTransition: props.viewTransition ?? false,
       })
     }
   }

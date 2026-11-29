@@ -79,6 +79,8 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
       swapComponent: async ({ component, page: nextPage, preserveState }) => {
         if (!preserveState) {
           resetLayoutProps()
+          // Core notifies subscribers in a microtask, so read the reset store now
+          setDynamicLayoutProps(layoutPropsStore.get())
         }
 
         setPage((draft) => {

@@ -1,20 +1,13 @@
 import { isPropsObject, isPropsObjectOrCallback, normalizeLayouts, type Page } from '@inertiajs/core'
 import { merge } from 'solid-js'
-import type { LayoutResolver, RenderComponent, RenderNode, ResolvedComponent } from './types'
+import type { LayoutResolver, RenderComponent, RenderFunction, RenderNode, ResolvedComponent } from './types'
 
-export function h(
-  component: RenderComponent,
-  props?: Record<string, unknown>,
-  children?: RenderNode[],
-  key?: number | null,
-): RenderNode
-export function h(component: RenderComponent, children?: RenderNode[], key?: number | null): RenderNode
-export function h(
+export const h: RenderFunction = (
   component: RenderComponent,
   second?: Record<string, unknown> | RenderNode[],
   third?: RenderNode[] | number | null,
   fourth?: number | null,
-): RenderNode {
+): RenderNode => {
   if (second === undefined || Array.isArray(second)) {
     return { component, props: {}, children: second ?? [], key: typeof third === 'number' ? third : null }
   }

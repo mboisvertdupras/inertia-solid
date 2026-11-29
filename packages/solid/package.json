@@ -2,7 +2,7 @@
   "name": "@inertia-solid/solid",
   "version": "0.0.0",
   "private": true,
-  "description": "Inertia.js v3 client adapter for Solid 2.0 (empty: no behaviour yet).",
+  "description": "Inertia.js v3 client adapter for Solid 2.0 (work in progress).",
   "license": "MIT",
   "type": "module",
   "exports": {
