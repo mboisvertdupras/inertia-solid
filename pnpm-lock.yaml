@@ -20,6 +20,9 @@ importers:
       '@inertiajs/core':
         specifier: 3.11.0
         version: 3.11.0
+      laravel-precognition:
+        specifier: ^2.1.1
+        version: 2.1.1
     devDependencies:
       '@solidjs/web':
         specifier: 2.0.4

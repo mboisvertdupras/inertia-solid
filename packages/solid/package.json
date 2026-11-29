@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@inertiajs/core": "3.11.0"
+    "@inertiajs/core": "3.11.0",
+    "laravel-precognition": "^2.1.1"
   },
   "peerDependencies": {
     "@solidjs/web": "^2.0.4",
