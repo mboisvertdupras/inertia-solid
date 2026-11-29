@@ -369,7 +369,7 @@ app.get('/auto/props', (req, res) =>
 // Intercepts all CSS and JS assets (including files loaded via code splitting)
 app.get(/.*\.(?:js|css)$/, (req, res) => {
   const filePath = path.resolve(__dirname, '../../packages/', inertia.package, 'test-app/dist', req.path.substring(1))
-  res.sendFile(filePath, (err) => {
+  res.sendFile(filePath, { dotfiles: 'allow' }, (err) => {
     if (err) {
       res.status(404).send('Not found')
     }

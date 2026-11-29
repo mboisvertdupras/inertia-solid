@@ -31,7 +31,7 @@ Each edit makes `solid` the only valid and default `PACKAGE`, with the app on po
 | File | Edit |
 | --- | --- |
 | `playwright.config.ts` | `PACKAGE?: 'vue3' \| 'react' \| 'svelte'` becomes `PACKAGE?: 'solid'`. The default `'vue3'` becomes `'solid'`. `adapterPorts` gains `solid: 13721`. `ssrAutoPorts` gains `solid: 13722`. `adapters` becomes `['solid']`. |
-| `tests/app/server.js` | `adapters` becomes `['solid']`. `adapterPorts` gains `solid: 13721`. |
+| `tests/app/server.js` | `adapters` becomes `['solid']`. `adapterPorts` gains `solid: 13721`. The asset route's `res.sendFile` gets `{ dotfiles: 'allow' }`, because Express answers 404 for any path with a dot-directory in it, and this repo's worktrees live under `.worktrees/`. |
 | `tests/app/helpers.js` | The `PACKAGE` default `'vue3'` becomes `'solid'`. |
 | `tests/app/ssr.js` | `SSR_AUTO_PORTS` gains `solid: 13722`. The `PACKAGE` default `'vue3'` becomes `'solid'`. |
 | `tests/ssr.spec.ts` | `SSR_AUTO_PORTS` gains `solid: 13722`. The `PACKAGE` default `'vue3'` becomes `'solid'`. |
