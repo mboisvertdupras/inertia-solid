@@ -7,8 +7,8 @@
     "build:test-app": "pnpm --filter './packages/solid/test-app' build && pnpm --filter './packages/solid/test-app' build:ssr && pnpm --filter './packages/solid/test-app' build:ssr-auto",
     "typecheck": "pnpm -r --filter './packages/**' typecheck",
     "lint": "oxlint .",
-    "test": "PACKAGE=solid node playwright.js",
-    "test:ssr": "PACKAGE=solid SSR=true playwright test --project=chromium"
+    "test": "PACKAGE=solid node playwright.js --workers=2",
+    "test:ssr": "PACKAGE=solid SSR=true playwright test --project=chromium --workers=2"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

@@ -46,7 +46,23 @@ done
 
 No other spec file is edited. Specs that branch on `process.env.PACKAGE` keep their upstream branches. Under `PACKAGE=solid`, the tests guarded by `PACKAGE !== 'react'`, `!== 'vue3'` or `!== 'svelte'` report as skipped. These tests live in `svelte.spec.ts`, `plugin.spec.ts`, `use-page.spec.ts`, and parts of `configure-inertia-app.spec.ts`, `default-layout.spec.ts`, `form-component.spec.ts`, `form-helper.spec.ts`, `manual-visits.spec.ts` and `pages.spec.ts`.
 
-One test is guarded the other way and runs under `PACKAGE=solid`, but it cannot pass. `form-helper.spec.ts` "Reserved Keys" is skipped only for `react`, and it visits `/form-helper/reserved-keys`. Upstream has that page only in the vue3 and svelte test apps. React keeps form data under `form.data`, so no data key can clash with a form method. The Solid adapter's `useForm` follows the React shape, so the Solid test app has no such page either, and the test fails with a missing component. Treat it as not applicable, not as an adapter bug.
+### Known coverage gap: React-only tests
+
+The following 12 tests are guarded by `PACKAGE !== 'react'`, so they skip under `PACKAGE=solid`. Nothing else in the suite covers what they check. The Solid adapter needs its own checks for whichever of these behaviours it keeps.
+
+| Guard | Tests | What they cover |
+| --- | --- | --- |
+| `configure-inertia-app.spec.ts:58` | it wraps the app in StrictMode when enabled | the `strictMode` option of `createInertiaApp`. Solid has no StrictMode, and the Solid adapter drops the option. |
+| `configure-inertia-app.spec.ts:67` | it does not wrap the app in StrictMode by default | the same option, off by default |
+| `default-layout.spec.ts:40` | it supports anonymous arrow functions as layout components | a default `layout` given as an inline arrow component |
+| `form-component.spec.ts:1629` | it preserves the internal state of child components | `<Form>` keeps child component state across a submit |
+| `form-helper.spec.ts:70` | submits latest data when functional setData and post are called synchronously; submits latest data when two synchronous setData calls precede post | `useForm` reads the latest `setData` result when `post` runs in the same tick |
+| `form-helper.spec.ts:1124` | it re-renders the component when setData is called programmatically; setDefaults callback in useEffect executes once per change | `setData` re-renders the component, and a `setDefaults` call inside an effect runs once per change |
+| `pages.spec.ts:94` | can have a persistent layout (array of components); can have a persistent layout (function declaration component) | persistent layouts given as an array, or as a function declaration |
+
+### Expected failure: Reserved Keys
+
+`form-helper.spec.ts` "Reserved Keys" (line 1236) is skipped only for `react`, so it runs under `PACKAGE=solid`. It cannot pass with a React-shaped form. The test visits `/form-helper/reserved-keys` and expects a `[Inertia] useForm()` console error for a field named `progress`. Upstream has that page only in the vue3 and svelte test apps. Those adapters put form fields directly on the form object, so a field named like a form member clashes with it. React keeps form data under `form.data`, so that clash cannot happen. The Solid adapter's `useForm` follows the React shape, so the Solid test app has no such page either. Count this test as an expected failure, not as an adapter bug.
 
 ### Excluded
 
@@ -68,7 +84,7 @@ PACKAGE=solid pnpm exec playwright test --project=chromium --workers=2
 PACKAGE=solid SSR=true pnpm exec playwright test --project=chromium --workers=2
 ```
 
-`pnpm test` wraps the client run through upstream's `playwright.js`, which adds `--project chromium`. Outside CI, Playwright reuses a server that is already listening on a port. Stop any stale `tests/app` or SSR server before a run.
+The root scripts run the same two commands. `pnpm test` runs `PACKAGE=solid node playwright.js --workers=2`. Upstream's `playwright.js` adds `--project chromium` and passes every other argument through to `playwright test`. `pnpm test:ssr` runs `PACKAGE=solid SSR=true playwright test --project=chromium --workers=2`. Outside CI, Playwright reuses a server that is already listening on a port. Stop any stale `tests/app` or SSR server before a run.
 
 Build the test app without the suite:
 
@@ -98,7 +114,10 @@ The following steps move the pin from the current commit (`OLD`) to a new one (`
 
 	```sh
 	git -C "$UPSTREAM" diff --stat OLD NEW -- tests playwright.config.ts playwright.js packages/react/test-app
+	git -C "$UPSTREAM" diff --name-status -M OLD NEW -- tests playwright.config.ts playwright.js packages/react/test-app
 	```
+
+	In the `--name-status` output, `A` marks an added file, `M` a modified file, `D` a deleted file and `R` a renamed file. A rename line gives the old path and then the new path.
 
 3. From the root of this repo, compare the copied tree with the new upstream tree:
 
@@ -118,12 +137,28 @@ The following steps move the pin from the current commit (`OLD`) to a new one (`
 	cp "$UPSTREAM"/playwright.config.ts "$UPSTREAM"/playwright.js .
 	```
 
+	`cp` does not remove files that upstream deleted or renamed. Remove the old path of every `D` and `R` entry:
+
+	```sh
+	git -C "$UPSTREAM" diff --name-status -M OLD NEW -- tests playwright.config.ts playwright.js \
+		| awk '$1 ~ /^[DR]/ { print $2 }' | grep -v '^tests/core/' | xargs -r git rm --ignore-unmatch
+	```
+
 5. Re-apply the edits from the edits table to the five edited files. Check each new `adapters` list, port map and `PACKAGE` default with `grep -n "PACKAGE\|adapters\|1371" playwright.config.ts tests/app/*.js tests/ssr.spec.ts`.
 6. Add any new spec file to the list in this README. Exclude a spec only with a written reason.
 7. Port each changed React test-app file to the same path under `packages/solid/test-app`:
 
 	```sh
 	git -C "$UPSTREAM" diff OLD NEW -- packages/react/test-app
+	```
+
+	Remove the Solid counterpart of every React test-app file that upstream deleted or renamed. For a rename, port the file again at its new path.
+
+	```sh
+	git -C "$UPSTREAM" diff --name-status -M OLD NEW -- packages/react/test-app \
+		| awk '$1 ~ /^[DR]/ { print $2 }' \
+		| sed 's|^packages/react/test-app/|packages/solid/test-app/|' \
+		| xargs -r git rm --ignore-unmatch
 	```
 
 	Follow the conventions in `packages/solid/test-app/README.md`. The test-app files are written by hand. No script generates them.
