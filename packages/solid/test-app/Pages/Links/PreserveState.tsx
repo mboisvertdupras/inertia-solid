@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import type { Page } from '@inertiajs/core'
 import { Link } from '@inertia-solid/solid'
 import { createUniqueId, merge } from 'solid-js'
@@ -59,6 +60,6 @@ const PreserveState = (rawProps: { foo?: string }) => {
   )
 }
 
-PreserveState.layout = WithoutScrollRegion
+PreserveState.layout = (page: JSX.Element) => <WithoutScrollRegion>{page}</WithoutScrollRegion>
 
 export default PreserveState

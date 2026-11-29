@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import { router } from '@inertia-solid/solid'
 import { merge } from 'solid-js'
 import WithScrollRegion from '@/Layouts/WithScrollRegion'
@@ -87,6 +88,6 @@ const PreserveScroll = (rawProps: { foo?: string }) => {
   )
 }
 
-PreserveScroll.layout = WithScrollRegion
+PreserveScroll.layout = (page: JSX.Element) => <WithScrollRegion>{page}</WithScrollRegion>
 
 export default PreserveScroll

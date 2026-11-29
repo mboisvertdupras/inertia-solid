@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import Prefetch from '@/Layouts/Prefetch'
 
 const Page = (props: { pageNumber: string; lastLoaded: number }) => {
@@ -11,6 +12,6 @@ const Page = (props: { pageNumber: string; lastLoaded: number }) => {
   )
 }
 
-Page.layout = Prefetch
+Page.layout = (page: JSX.Element) => <Prefetch>{page}</Prefetch>
 
 export default Page

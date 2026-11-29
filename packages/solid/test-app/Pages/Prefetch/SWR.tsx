@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import SWRLayout from '@/Layouts/SWR'
 
 const SWR = (props: { pageNumber: string; lastLoaded: number }) => {
@@ -11,6 +12,6 @@ const SWR = (props: { pageNumber: string; lastLoaded: number }) => {
   )
 }
 
-SWR.layout = SWRLayout
+SWR.layout = (page: JSX.Element) => <SWRLayout>{page}</SWRLayout>
 
 export default SWR

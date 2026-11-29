@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import type { VisitHelperOptions } from '@inertiajs/core'
 import { router } from '@inertia-solid/solid'
 import { For } from 'solid-js'
@@ -29,6 +30,6 @@ const ScrollRegionList = (props: { user_id?: number }) => {
   )
 }
 
-ScrollRegionList.layout = WithScrollRegion
+ScrollRegionList.layout = (page: JSX.Element) => <WithScrollRegion>{page}</WithScrollRegion>
 
 export default ScrollRegionList
