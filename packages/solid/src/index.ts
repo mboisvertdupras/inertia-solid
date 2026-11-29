@@ -11,31 +11,11 @@ export type { InfiniteScrollElement, InfiniteScrollProps } from './InfiniteScrol
 export { resetLayoutProps, setLayoutProps } from './layoutProps'
 export { default as Link } from './Link'
 export type { InertiaLinkProps } from './Link'
-export type {
-  ComponentResolver,
-  InertiaApp,
-  InertiaAppProps,
-  LayoutCallback,
-  LayoutComponent,
-  LayoutFunction,
-  ResolvedComponent,
-  SetupOptions,
-  SolidInertiaAppConfig,
-  SolidWithApp,
-} from './types'
+export type { LayoutCallback, ResolvedComponent } from './createInertiaApp'
 export { default as useForm } from './useForm'
-export type {
-  InertiaForm,
-  InertiaFormProps,
-  InertiaFormValidationProps,
-  InertiaPrecognitiveFormProps,
-  SetDataAction,
-  SetDataByKeyValuePair,
-  SetDataByMethod,
-  SetDataByObject,
-} from './useForm'
+export type { InertiaFormProps } from './useForm'
 export { default as useHttp } from './useHttp'
-export type { UseHttp, UseHttpPrecognitiveProps, UseHttpProps } from './useHttp'
+export type { UseHttp } from './useHttp'
 export { default as usePage } from './usePage'
 export { default as usePoll } from './usePoll'
 export type { InertiaPoll } from './usePoll'

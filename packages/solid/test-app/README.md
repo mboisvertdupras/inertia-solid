@@ -84,6 +84,22 @@ compute. Never destructure: `const { start, polling } = usePoll(...)` freezes `p
 
 Typing a page: `export default (props: { users: User[] }) => ...`. Do not type it `Component<...>` unless it needs `layout`.
 
+### Page props hooks in layouts
+
+React assigns the `window._inertia_*_props` hooks in the render body, so they update on every render. Here they are assigned in an effect:
+
+```tsx
+const page = usePage()
+createEffect(
+  () => page.props,
+  (pageProps) => {
+    window._inertia_site_layout_props = pageProps
+  },
+)
+```
+
+`Layouts/SiteLayout.tsx`, `Layouts/FnSiteLayout.tsx`, `Layouts/NestedLayout.tsx` and the `Pages/PersistentLayouts/**` pages use this pattern. Pages such as `Pages/Visits/PartialReloads.tsx` use it too. The specs read these hooks after a visit, and a persistent layout stays mounted across visits. The effect re-runs only when the `page.props` read changes. The hooks therefore assume that the adapter exposes page props as a live reactive object. The adapter can replace the `page.props` object on each visit, which re-runs the effect. It can also update the object in place, so that the hook already holds the live object. Either way, a spec that reads a hook after a visit must see the new props. This is a contract the real adapter has to honour.
+
 ## Build config
 
 - `solidFramework.ts` registers `@inertia-solid/solid` with `@inertiajs/vite` (`frameworks`), so `pages: './VitePages'`

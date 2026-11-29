@@ -1,11 +1,13 @@
 import type { LayoutProps, NamedLayoutProps } from '@inertiajs/core'
 import { notImplemented } from './notImplemented'
 
-export function setLayoutProps(props: Partial<LayoutProps>): void
-export function setLayoutProps<K extends keyof NamedLayoutProps>(name: K, props: Partial<NamedLayoutProps[K]>): void
-export function setLayoutProps<T = never>(props: Partial<NoInfer<T>>): void
-export function setLayoutProps<T = never>(name: string, props: Partial<NoInfer<T>>): void
-export function setLayoutProps(): never {
+/** Without a type argument the props are checked against the app's configured (named) layout props. */
+type LayoutPropsUpdate<Custom> = [Custom] extends [never]
+  ? [Partial<LayoutProps>] | { [Name in keyof NamedLayoutProps]: [Name, Partial<NamedLayoutProps[Name]>] }[keyof NamedLayoutProps]
+  : [Partial<Custom>] | [string, Partial<Custom>]
+
+/** Merges props into the default layout's, or into the named layout's when a name comes first. */
+export function setLayoutProps<Custom = never>(..._update: LayoutPropsUpdate<NoInfer<Custom>>): void {
   return notImplemented('setLayoutProps')
 }
 
