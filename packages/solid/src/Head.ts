@@ -1,6 +1,6 @@
 import { insert, type JSX } from '@solidjs/web'
 import { escape } from 'es-toolkit/compat'
-import { createEffect, createSignal, onSettled, useContext } from 'solid-js'
+import { createEffect, createSignal, onCleanup, useContext } from 'solid-js'
 import HeadContext from './HeadContext'
 
 export type InertiaHeadProps = {
@@ -29,7 +29,7 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
     return null
   }
 
-  const provider = useContext(HeadContext)!.createProvider()
+  const provider = useContext(HeadContext).createProvider()
   const container = document.createElement('div')
   const [revision, setRevision] = createSignal(0)
 
@@ -43,10 +43,12 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
       revision()
       return serialize(container, props.title)
     },
-    (elements) => provider.update(elements),
+    (elements) => {
+      provider.update(elements)
+    },
   )
 
-  onSettled(() => () => {
+  onCleanup(() => {
     observer.disconnect()
     provider.disconnect()
   })

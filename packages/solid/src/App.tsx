@@ -9,7 +9,7 @@ import {
   type ServerHeadOption,
 } from '@inertiajs/core'
 import type { JSX } from '@solidjs/web'
-import { createMemo, createSignal, createStore, flush, onSettled } from 'solid-js'
+import { createMemo, createSignal, createStore, flush, onSettled, untrack } from 'solid-js'
 import HeadContext from './HeadContext'
 import { layoutPropsStore, resetLayoutProps } from './layoutProps'
 import PageContext from './PageContext'
@@ -57,7 +57,8 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
 
   const headManager = createHeadManager(
     isServer,
-    (title) => (props.titleCallback ? props.titleCallback(title, page) : title),
+    // Core runs this inside Head's effect callbacks, where a tracked store read only warns
+    (title) => untrack(() => (props.titleCallback ? props.titleCallback(title, page) : title)),
     props.onHeadUpdate ?? (() => {}),
     resolveServerHead(props.initialPage, props.serverHead),
   )
