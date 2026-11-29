@@ -2,6 +2,7 @@ packages:
   - packages/*
   - packages/*/test-app
   - tests/app
+  - examples/*
 
 allowBuilds:
   esbuild: true

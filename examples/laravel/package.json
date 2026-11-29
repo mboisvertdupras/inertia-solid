@@ -1,0 +1,22 @@
+{
+  "name": "@inertia-solid/example-laravel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inertia-solid/solid": "workspace:*",
+    "@inertiajs/core": "3.11.0",
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "laravel-vite-plugin": "^3.2.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0"
+  }
+}
