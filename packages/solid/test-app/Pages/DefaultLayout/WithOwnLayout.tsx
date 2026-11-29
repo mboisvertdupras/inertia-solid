@@ -1,5 +1,4 @@
-import { Link } from '@inertia-solid/solid'
-import type { JSX } from '@solidjs/web'
+import { Link, type RenderFunction, type RenderNode } from '@inertia-solid/solid'
 import PageLayout from '@/Layouts/PageLayout'
 
 const WithOwnLayout = () => {
@@ -11,6 +10,6 @@ const WithOwnLayout = () => {
   )
 }
 
-WithOwnLayout.layout = (page: JSX.Element) => <PageLayout>{page}</PageLayout>
+WithOwnLayout.layout = (h: RenderFunction, page: RenderNode) => h(PageLayout, [page])
 
 export default WithOwnLayout

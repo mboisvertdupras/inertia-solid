@@ -4,9 +4,11 @@ Page-for-page port of Inertia's React test app (`packages/react/test-app` at v3.
 against `@inertia-solid/solid`. The Playwright specs in `tests/` drive it, so the rendered DOM, class names, ids,
 `data-testid`s, text and `window.*` hooks must match the React page exactly. Only the code that produces them changes.
 
-The adapter is empty. Every Solid export throws `not implemented`. Only the core re-exports (`router`, `config`, `http`,
-`progress`, `socketId` and the `/server` default) are live. Pages therefore cannot render yet. A port is done when
-`pnpm typecheck`, `pnpm lint` and `pnpm build` pass and it reads like the React page.
+The adapter is partly built. Live: `createInertiaApp` (browser only), `App`, `usePage`, `setLayoutProps`,
+`resetLayoutProps`, a minimal `Link`, `Head` (renders nothing) and the core re-exports (`router`, `config`, `http`,
+`progress`, `socketId` and the `/server` default). Every other Solid export throws `not implemented`, and server
+rendering throws until slice 3i. A port is done when `pnpm typecheck`, `pnpm lint` and `pnpm build` pass and it reads
+like the React page.
 
 ```sh
 pnpm typecheck                                  # repo root: adapter + test app
@@ -60,7 +62,7 @@ layout, as in the official adapters:
 ```tsx
 Page.layout = SiteLayout                                   // component taking props.children
 Page.layout = [SiteLayout, NestedLayout]                   // nested
-Page.layout = (page: JSX.Element) => <SiteLayout>{page}</SiteLayout>   // render function
+Page.layout = (h, page) => h(SiteLayout, [page])           // render function; nest as h(Outer, [h(Inner, [page])])
 Page.layout = () => ({ app: { component: AppLayout, props: { title: 'x' } } })   // callback / named
 ```
 

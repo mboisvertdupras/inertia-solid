@@ -1,5 +1,4 @@
-import type { JSX } from '@solidjs/web'
-import { router } from '@inertia-solid/solid'
+import { router, type RenderFunction, type RenderNode } from '@inertia-solid/solid'
 import { merge } from 'solid-js'
 import WithoutScrollRegion from '@/Layouts/WithoutScrollRegion'
 
@@ -91,6 +90,6 @@ const PreserveScrollFalse = (rawProps: { foo?: string }) => {
   )
 }
 
-PreserveScrollFalse.layout = (page: JSX.Element) => <WithoutScrollRegion>{page}</WithoutScrollRegion>
+PreserveScrollFalse.layout = (h: RenderFunction, page: RenderNode) => h(WithoutScrollRegion, [page])
 
 export default PreserveScrollFalse

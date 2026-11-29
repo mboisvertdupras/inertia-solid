@@ -1,6 +1,5 @@
-import { Link, usePage } from '@inertia-solid/solid'
+import { Link, usePage, type RenderFunction, type RenderNode } from '@inertia-solid/solid'
 import { createEffect } from 'solid-js'
-import type { JSX } from '@solidjs/web'
 import SiteLayout from '@/Layouts/SiteLayout'
 
 const PageB = () => {
@@ -21,6 +20,6 @@ const PageB = () => {
   )
 }
 
-PageB.layout = (page: JSX.Element) => <SiteLayout>{page}</SiteLayout>
+PageB.layout = (h: RenderFunction, page: RenderNode) => h(SiteLayout, [page])
 
 export default PageB

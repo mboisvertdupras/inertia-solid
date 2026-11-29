@@ -1,5 +1,4 @@
-import { Link } from '@inertia-solid/solid'
-import type { JSX } from '@solidjs/web'
+import { Link, type RenderFunction, type RenderNode } from '@inertia-solid/solid'
 import NestedLayout from '@/Layouts/NestedLayout'
 import SiteLayout from '@/Layouts/SiteLayout'
 
@@ -12,12 +11,6 @@ const PageB = () => {
   )
 }
 
-PageB.layout = (page: JSX.Element) => {
-  return (
-    <SiteLayout>
-      <NestedLayout>{page}</NestedLayout>
-    </SiteLayout>
-  )
-}
+PageB.layout = (h: RenderFunction, page: RenderNode) => h(SiteLayout, [h(NestedLayout, [page])])
 
 export default PageB

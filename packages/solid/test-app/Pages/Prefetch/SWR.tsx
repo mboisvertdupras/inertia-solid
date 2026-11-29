@@ -1,4 +1,4 @@
-import type { JSX } from '@solidjs/web'
+import type { RenderFunction, RenderNode } from '@inertia-solid/solid'
 import SWRLayout from '@/Layouts/SWR'
 
 const SWR = (props: { pageNumber: string; lastLoaded: number }) => {
@@ -12,6 +12,6 @@ const SWR = (props: { pageNumber: string; lastLoaded: number }) => {
   )
 }
 
-SWR.layout = (page: JSX.Element) => <SWRLayout>{page}</SWRLayout>
+SWR.layout = (h: RenderFunction, page: RenderNode) => h(SWRLayout, [page])
 
 export default SWR
