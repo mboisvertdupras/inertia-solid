@@ -1,0 +1,23 @@
+import { InfiniteScroll } from '@inertia-solid/solid'
+import { For } from 'solid-js'
+import UserCard, { User } from './UserCard'
+
+export default (props: { users: { data: User[] } }) => {
+  return (
+    <div>
+      <h1>Infinite Scroll with Invisible First Child</h1>
+
+      <InfiniteScroll
+        data="users"
+        style={{ display: 'grid', gap: '20px' }}
+        loading={() => <div style={{ 'text-align': 'center', padding: '20px' }}>Loading...</div>}
+      >
+        <div style={{ display: 'none' }}>Hidden first element</div>
+
+        <For each={props.users.data} keyed={(user) => user.id}>
+        {(user) => <UserCard user={user()} />}
+      </For>
+      </InfiniteScroll>
+    </div>
+  )
+}
