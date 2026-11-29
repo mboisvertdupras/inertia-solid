@@ -213,8 +213,10 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
     return as === 'a' || typeof as !== 'string' ? { href: urlAndData()[0] } : {}
   })
 
+  const prefetchOnMount = createMemo(() => prefetchModes().includes('mount'))
+
   createEffect(
-    () => prefetchModes().includes('mount'),
+    prefetchOnMount,
     (prefetchOnMount) => {
       if (prefetchOnMount) {
         const timeout = window.setTimeout(prefetchNow)
