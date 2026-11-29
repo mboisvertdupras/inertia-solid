@@ -48,7 +48,7 @@ No other spec file is edited. Specs that branch on `process.env.PACKAGE` keep th
 
 ### Known coverage gap: React-only tests
 
-The following 12 tests are guarded by `PACKAGE !== 'react'`, so they skip under `PACKAGE=solid`. Nothing else in the suite covers what they check. The Solid adapter needs its own checks for whichever of these behaviours it keeps.
+The following 13 tests are guarded by `PACKAGE !== 'react'`, so they skip under `PACKAGE=solid`. Nothing else in the suite covers what they check. The Solid adapter needs its own checks for whichever of these behaviours it keeps.
 
 | Guard | Tests | What they cover |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ The following 12 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | `configure-inertia-app.spec.ts:67` | it does not wrap the app in StrictMode by default | the same option, off by default |
 | `default-layout.spec.ts:40` | it supports anonymous arrow functions as layout components | a default `layout` given as an inline arrow component |
 | `form-component.spec.ts:1629` | it preserves the internal state of child components | `<Form>` keeps child component state across a submit |
-| `form-helper.spec.ts:70` | submits latest data when functional setData and post are called synchronously; submits latest data when two synchronous setData calls precede post | `useForm` reads the latest `setData` result when `post` runs in the same tick |
+| `form-helper.spec.ts:70` | submits latest data when functional setData and post are called synchronously; submits latest data when two synchronous setData calls precede post; submits latest data when setData and post are called synchronously with rememberKey | `useForm` reads the latest `setData` result when `post` runs in the same tick |
 | `form-helper.spec.ts:1124` | it re-renders the component when setData is called programmatically; setDefaults callback in useEffect executes once per change | `setData` re-renders the component, and a `setDefaults` call inside an effect runs once per change |
 | `pages.spec.ts:94` | can have a persistent layout (array of components); can have a persistent layout (function declaration component) | persistent layouts given as an array, or as a function declaration |
 
@@ -95,7 +95,54 @@ pnpm build && pnpm build:ssr && pnpm build:ssr-auto
 
 ## Results
 
-Suite not run yet. `PACKAGE=solid pnpm exec playwright test --list --project=chromium` lists 1200 tests in 63 files in client mode. That is every spec file except `ssr.spec.ts`, which runs only in SSR mode. Against the empty adapter, every test is expected to fail or skip.
+The first conformance run was recorded at commit `e2b12ce63be0e1e7a7ed6c1486c1500bc5143e24` on 2026-11-29. It used Chromium headless shell 1255 and `@playwright/test` 1.65.1. The adapter was empty, as described above.
+
+### Client mode
+
+Command (equivalent to `pnpm test`), run in 57.6 minutes:
+
+```sh
+PACKAGE=solid npx playwright test --project=chromium --workers=2 --reporter=dot,json
+```
+
+| Outcome | Tests |
+| --- | --- |
+| Total | 1200, in 63 spec files. The config leaves out `ssr.spec.ts` outside SSR mode. |
+| Passed | 2 |
+| Failed | 1147 |
+| Skipped | 35 |
+| Did not run | 16 |
+
+Playwright's JSON stats count "did not run" together with "skipped": `expected 2, unexpected 1147, skipped 51, flaky 0`.
+
+The 35 skipped tests come from static `test.skip` guards. Each guard is in upstream's spec file, unchanged:
+
+- `configure-inertia-app.spec.ts`, 2 tests: React-only StrictMode tests (`PACKAGE !== 'react'`).
+- `default-layout.spec.ts`, 1 test: React-only anonymous arrow layout (`PACKAGE !== 'react'`).
+- `form-component.spec.ts`, 1 test: React-only child state test (`PACKAGE !== 'react'`).
+- `form-helper.spec.ts`, 11 tests: 5 React-only tests (`PACKAGE !== 'react'`, lines 70 and 1124) and 6 Vue Options API tests (`PACKAGE !== 'vue3'`, line 1159).
+- `history-quota.spec.ts`, 4 tests: WebKit-only quota limit (`browserName !== 'webkit'`).
+- `links.spec.ts`, 2 tests: two back-button scroll-region tests that upstream disables unconditionally with `test.skip(...)`.
+- `manual-visits.spec.ts`, 1 test: Vue 3 specific test (`PACKAGE !== 'vue3'`).
+- `pages.spec.ts`, 2 tests: React-only persistent layout tests (`PACKAGE !== 'react'`).
+- `plugin.spec.ts`, 4 tests: Vue-only `$page` helper (`PACKAGE !== 'vue3'`).
+- `prefetch.spec.ts`, 1 test: the SWR test with two `cacheFor` values, which upstream disables unconditionally.
+- `svelte.spec.ts`, 1 test: Svelte-only test (`PACKAGE !== 'svelte'`).
+- `use-page.spec.ts`, 5 tests: Vue and Svelte only (`PACKAGE !== 'vue3' && PACKAGE !== 'svelte'`).
+
+The 16 tests that did not run are in `optimistic.spec.ts` (14) and `optimistic-rollback.spec.ts` (2). Both files use `test.describe.configure({ mode: 'serial' })`, so a serial block stops after its first failing test.
+
+Both passing tests pass vacuously. They are the two cases of the parameterized test at `poll.spec.ts:271`: "it applies throttle to a poll that starts while the page is hidden" and "it applies pause to a poll that starts while the page is hidden". Each asserts an upper bound on poll requests, `<= max`, with `max` set to 2 and 0. With an empty adapter nothing polls, so 0 requests meets the bound. The tests become meaningful once `usePoll` is implemented.
+
+### SSR mode
+
+Command, tried once at the same commit:
+
+```sh
+PACKAGE=solid SSR=true npx playwright test --project=chromium --workers=2
+```
+
+No tests ran. The `webServer` step fails because `node packages/solid/test-app/dist/ssr-auto.js` exits with status 1 and `Error: not implemented: createInertiaApp`. The ssr-auto entry calls the stub `createInertiaApp` when the module loads. This is expected with an empty adapter. SSR mode starts once the server side of `createInertiaApp` is implemented.
 
 ## Re-sync to a newer Inertia commit
 
