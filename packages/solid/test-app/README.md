@@ -5,7 +5,7 @@ against `@inertia-solid/solid`. The Playwright specs in `tests/` drive it, so th
 `data-testid`s, text and `window.*` hooks must match the React page exactly. Only the code that produces them changes.
 
 The adapter is partly built. Live: `createInertiaApp` (browser only), `App`, `usePage`, `setLayoutProps`,
-`resetLayoutProps`, a minimal `Link`, `Head` (renders nothing) and the core re-exports (`router`, `config`, `http`,
+`resetLayoutProps`, `Link`, `Head` (renders nothing) and the core re-exports (`router`, `config`, `http`,
 `progress`, `socketId` and the `/server` default). Every other Solid export throws `not implemented`, and server
 rendering throws until slice 3i. A port is done when `pnpm typecheck`, `pnpm lint` and `pnpm build` pass and it reads
 like the React page.

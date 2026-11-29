@@ -1,11 +1,13 @@
 import { router } from '@inertia-solid/solid'
-import { createEffect, createSignal } from 'solid-js'
+import { createEffect, createMemo, createSignal } from 'solid-js'
 
 const MemoChild = (props: { prefix: string; item: { label: string } }) => {
   const [renderCount, setRenderCount] = createSignal(0)
+  // A memo compares by identity, which is what React's memo does for its props.
+  const item = createMemo(() => props.item)
 
   createEffect(
-    () => props.item,
+    item,
     () => {
       setRenderCount((count) => count + 1)
     },
