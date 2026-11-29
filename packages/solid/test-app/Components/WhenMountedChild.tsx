@@ -4,7 +4,6 @@ import { counts } from './whenMountedCounts'
 const WhenMountedChild = () => {
   const [status, setStatus] = createSignal<'pending' | 'ready'>('pending')
   const [count, setCount] = createSignal(0)
-  // Counted once per mount, in the component body
   const mounts = ++counts.childMounts
 
   onSettled(() => {

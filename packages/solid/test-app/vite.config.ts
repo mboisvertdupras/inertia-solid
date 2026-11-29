@@ -23,6 +23,5 @@ export default defineConfig({
       '@': __dirname,
     },
   },
-  // `ssr: true` makes the client bundle hydratable, which the SSR specs need
   plugins: [inertia({ frameworks: solidFramework }), solid({ ssr: true })],
 })

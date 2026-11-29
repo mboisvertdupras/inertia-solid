@@ -1,3 +1,3 @@
-export default ({ deploy }: { deploy: string }) => {
-  return <div id="deploy">{deploy}</div>
+export default (props: { deploy: string }) => {
+  return <div id="deploy">{props.deploy}</div>
 }

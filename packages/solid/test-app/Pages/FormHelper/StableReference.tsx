@@ -1,26 +1,24 @@
 import { useForm } from '@inertia-solid/solid'
-import { onSettled, Show } from 'solid-js'
+import { createEffect, createSignal, Show } from 'solid-js'
 
 export default () => {
   const form = useForm({ name: '' })
-  let renderCount = 0
+  const [renderCount, setRenderCount] = createSignal(0)
 
-  renderCount++
-
-  const submitForm = () => {
-    form.post('/form-helper/stable-reference', {
-      preserveState: true,
-    })
-  }
-
-  onSettled(() => {
-    submitForm()
-  })
+  createEffect(
+    () => form.post,
+    (post) => {
+      setRenderCount((count) => count + 1)
+      post('/form-helper/stable-reference', {
+        preserveState: true,
+      })
+    },
+  )
 
   return (
     <div>
       <h1>useForm Stable Reference Test</h1>
-      <div id="render-count">Render count: {renderCount}</div>
+      <div id="render-count">Render count: {renderCount()}</div>
       <Show when={form.recentlySuccessful}>
         <div id="recently-successful">Recently successful</div>
       </Show>

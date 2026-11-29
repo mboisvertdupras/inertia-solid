@@ -1,13 +1,19 @@
 import { router } from '@inertia-solid/solid'
+import { createEffect, createSignal } from 'solid-js'
 
 const MemoChild = (props: { prefix: string; item: { label: string } }) => {
-  let renderCount = 0
+  const [renderCount, setRenderCount] = createSignal(0)
 
-  renderCount++
+  createEffect(
+    () => props.item,
+    () => {
+      setRenderCount((count) => count + 1)
+    },
+  )
 
   return (
     <div>
-      <div id={`${props.prefix}-render-count`}>Render count: {renderCount}</div>
+      <div id={`${props.prefix}-render-count`}>Render count: {renderCount()}</div>
       <div id={`${props.prefix}-value`}>Value: {props.item.label}</div>
     </div>
   )

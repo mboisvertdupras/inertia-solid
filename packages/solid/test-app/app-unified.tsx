@@ -6,7 +6,6 @@ window.testing = { Inertia: router }
 
 const params = new URLSearchParams(window.location.search)
 
-// Solid has no strict mode, so the `strictMode` option and its spec have no counterpart here
 createInertiaApp<{ locale?: string }>({
   resolve: async (name) => {
     const pages = import.meta.glob<ResolvedComponent>('./Pages/**/*.tsx', { eager: true })

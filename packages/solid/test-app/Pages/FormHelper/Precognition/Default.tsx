@@ -44,9 +44,7 @@ export default () => {
       </div>
 
       <Show when={form.validating}>
-
         <p>Validating...</p>
-
       </Show>
     </div>
   )
