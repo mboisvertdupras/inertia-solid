@@ -1,0 +1,27 @@
+{
+  "name": "@inertia-solid/test-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build .",
+    "build:ssr": "vite build --ssr ssr.tsx --outDir dist",
+    "build:ssr-auto": "vite build --config vite.config.ssr-auto.ts --ssr ssr-auto.tsx --outDir dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inertia-solid/solid": "workspace:*",
+    "@inertiajs/core": "3.11.0",
+    "@inertiajs/vite": "3.11.0",
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "^24.19.4",
+    "es-toolkit": "^1.33.0",
+    "laravel-echo": "^2.4.0",
+    "laravel-precognition": "^2.1.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0"
+  }
+}

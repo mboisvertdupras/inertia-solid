@@ -1,0 +1,37 @@
+{
+  "name": "@inertia-solid/solid",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Inertia.js v3 client adapter for Solid 2.0 (empty: no behaviour yet).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./server": {
+      "types": "./src/server.ts",
+      "import": "./src/server.ts"
+    },
+    "./echo": {
+      "types": "./src/echo.ts",
+      "import": "./src/echo.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inertiajs/core": "3.11.0"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.4",
+    "solid-js": "^2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4",
+    "typescript": "^6.0.3"
+  }
+}

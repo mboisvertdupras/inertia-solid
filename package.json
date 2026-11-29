@@ -1,0 +1,20 @@
+{
+  "name": "inertia-solid",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' build",
+    "build:test-app": "pnpm --filter './packages/solid/test-app' build && pnpm --filter './packages/solid/test-app' build:ssr && pnpm --filter './packages/solid/test-app' build:ssr-auto",
+    "typecheck": "pnpm -r --filter './packages/**' typecheck",
+    "lint": "oxlint .",
+    "test": "PACKAGE=solid node playwright.js",
+    "test:ssr": "PACKAGE=solid SSR=true playwright test --project=chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "oxlint": "^1.95.0"
+  },
+  "engines": {
+    "pnpm": ">=11.1.1"
+  }
+}
