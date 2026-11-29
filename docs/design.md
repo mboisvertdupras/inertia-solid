@@ -60,6 +60,19 @@ Slice 3b completes `src/Link.tsx` and changes nothing else in `src`. `router` is
 - A `component` prop, or `instant` with a `{ url, method, component }` pair resolved by core's `resolveUrlMethodPairComponent`, is passed on as `component` in the visit (R/Link.ts:78-88). `pageProps` goes with it.
 - `tests/client-side-visits-props.spec.ts:155` needed a change in the test-app page, not the adapter. A visit assigns a changed top-level prop as a whole (D1), so an effect that reads `props.profile.avatar` re-runs when `profile.name` changes, because effects never compare (CS:117). The port of `ReplacePropRerender` reads the prop through a `createMemo`, which compares by identity as React's `memo` does, and core keeps the identity of the untouched `avatar`.
 
+## Page data: usePage, useProp, flash and shared props
+
+Slice 3c implements `src/useProp.ts` and adds no other adapter code. `usePage()`, flash, shared props and BigInt data already worked through the page store from slice 3a.
+
+- `usePage()` returns the page store that `App` provides. Shared props arrive inside `page.props` on every response, and a visit assigns them like any other top-level prop (D1). Reading `page.props.auth.user.name` re-runs only when `auth` changes.
+- `page.flash` lives in the same store. Core passes it to `swapComponent` with the page and calls the `onFlash` init option on a flash-only change, such as `router.flash()`. `App` writes it in both places. Core fires the global `flash` event and the per-visit `onFlash` callback itself.
+- BigInt page data is core's. Core parses the response, and the store holds the values unchanged.
+- `useProp(name)` returns `{ value, loading, loaded }` getters, ported from Svelte (S/useProp.svelte.ts). `value` and `loaded` read `get(page.props, name)` from `es-toolkit/compat`, the dot-path reader core uses, so they track the store down to the read path. `loading` is a signal that each call owns. It starts from `propRefreshes.isRefreshing(name)` and syncs on `propRefreshes.onChange`. The subscription runs in `onSettled`, which re-reads once after subscribing, because a refresh can start between the first render and `onSettled`. On the server nothing subscribes.
+- `useProp` has no hydration branch yet. Vue and Svelte start `loading` at `false` while hydrating and sync on mount (V/useProp.ts:21-36). Slice 3i adds it with the `hydrated` signal.
+- `es-toolkit` is now a dependency, at core's range (`^1.33.0`).
+
+The Laravel example in `examples/laravel` uses the adapter through `workspace:*`. It has no database. `HandleInertiaRequests::share()` returns a fixture `auth.user`, and `POST /flash` calls `Inertia::flash()` and redirects back. Its TypeScript runs under the root `pnpm typecheck` and `pnpm lint`.
+
 ## Where Solid 2.0 async applies
 
 In Solid 2.0 a computation that returns a promise is async. A read before the first value throws `NotReadyError` to the nearest `<Loading>`, and `isPending` reports a change in flight (CS "Async", `solid-js@2.0.4 types/client/flow.d.ts`).
