@@ -1,6 +1,6 @@
 # Laravel example
 
-A minimal Laravel 13 app that runs on the Solid adapter from this workspace. It has no database. Pages live in `resources/js/Pages`, and `HandleInertiaRequests` shares a fixed `auth.user`.
+A minimal Laravel 13 app that runs on the Solid adapter from this workspace. It needs PHP 8.4 or later and has no database. Pages live in `resources/js/Pages`, and `HandleInertiaRequests` shares a fixed `auth.user`.
 
 From this folder:
 
