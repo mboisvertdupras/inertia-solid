@@ -20,6 +20,9 @@ importers:
       '@inertiajs/core':
         specifier: 3.11.0
         version: 3.11.0
+      es-toolkit:
+        specifier: ^1.33.0
+        version: 1.53.2
       laravel-precognition:
         specifier: ^2.1.1
         version: 2.1.1
