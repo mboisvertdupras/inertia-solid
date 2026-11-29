@@ -89,6 +89,8 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
         })
         setCurrent((previous) => ({ component, key: preserveState ? previous.key : Date.now() }))
         flush()
+        // The title callback reads the page store, so rerun it after the swap
+        headManager.forceUpdate()
       },
       onFlash: (flash) => {
         setPage((draft) => {
