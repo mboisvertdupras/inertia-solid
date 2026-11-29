@@ -48,7 +48,7 @@ No other spec file is edited. Specs that branch on `process.env.PACKAGE` keep th
 
 ### Known coverage gap: React-only tests
 
-The following 13 tests are guarded by `PACKAGE !== 'react'`, so they skip under `PACKAGE=solid`. Nothing else in the suite covers what they check. The Solid adapter needs its own checks for whichever of these behaviours it keeps.
+The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under `PACKAGE=solid`. Nothing else in the suite covers what they check. The Solid adapter needs its own checks for whichever of these behaviours it keeps.
 
 | Guard | Tests | What they cover |
 | --- | --- | --- |
