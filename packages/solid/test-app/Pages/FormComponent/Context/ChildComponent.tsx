@@ -7,24 +7,26 @@ export default (props: { formId?: string }) => {
   return (
     <>
       <Show when={form} fallback={<div>No form context available</div>}>
-        <div>
-          <span>Child: Form is {form.isDirty ? 'dirty' : 'clean'}</span>
-          <Show when={form.hasErrors}>
-            <span> | Child: Form has errors</span>
-          </Show>
-          <Show when={form.processing}>
-            <span> | Child: Form is processing</span>
-          </Show>
-          <Show when={form.wasSuccessful}>
-            <span> | Child: Form was successful</span>
-          </Show>
-          <Show when={form.recentlySuccessful}>
-            <span> | Child: Form recently successful</span>
-          </Show>
-          <Show when={form.errors.name}>
-            <span> | Error: {form.errors.name}</span>
-          </Show>
-        </div>
+        {(ctx) => (
+          <div>
+            <span>Child: Form is {ctx().isDirty ? 'dirty' : 'clean'}</span>
+            <Show when={ctx().hasErrors}>
+              <span> | Child: Form has errors</span>
+            </Show>
+            <Show when={ctx().processing}>
+              <span> | Child: Form is processing</span>
+            </Show>
+            <Show when={ctx().wasSuccessful}>
+              <span> | Child: Form was successful</span>
+            </Show>
+            <Show when={ctx().recentlySuccessful}>
+              <span> | Child: Form recently successful</span>
+            </Show>
+            <Show when={ctx().errors.name}>
+              <span> | Error: {ctx().errors.name}</span>
+            </Show>
+          </div>
+        )}
       </Show>
 
       <button

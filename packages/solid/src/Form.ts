@@ -21,7 +21,9 @@ export default function Form<TForm extends object = Record<string, FormDataConve
   return notImplemented('Form')
 }
 
-/** The nearest `<Form>`'s ref object. Throws outside a form. */
-export function useFormContext<TForm extends object = Record<string, FormDataConvertible>>(): FormComponentRef<TForm> {
+/** The nearest `<Form>`'s ref object, or `undefined` outside a form. */
+export function useFormContext<TForm extends object = Record<string, FormDataConvertible>>():
+  | FormComponentRef<TForm>
+  | undefined {
   return notImplemented('useFormContext')
 }

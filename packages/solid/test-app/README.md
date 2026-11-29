@@ -70,7 +70,7 @@ compute. Never destructure: `const { start, polling } = usePoll(...)` freezes `p
 | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `usePage<T>()`                   | `Page<T>`; read `page.props.x`                                                                         |
 | `useForm`, `useHttp`             | same member names as React's `InertiaFormProps`: `form.data.name`, `form.setData(...)`, `form.errors`, `form.processing`, `form.post(...)` |
-| `useFormContext()`               | the form's ref object; same members as the `<Form>` slot                                               |
+| `useFormContext()`               | the form's ref object, or `undefined` outside a `<Form>`; same members as the slot                    |
 | `<Form>{(slot) => ...}</Form>`   | `slot.errors`, `slot.processing`, `slot.reset()`, ...; read as `slot.x`, never `({ errors }) =>`       |
 | `<Form ref={(f) => (form = f)}>` | `ref` is a callback receiving `FormComponentRef`; same for `<InfiniteScroll ref>`                      |
 | `useProp<T>(name)`               | `{ value, loading, loaded }` getters: `orders.value`                                                   |

@@ -6,9 +6,11 @@ export default () => {
 
   return (
     <Show when={form} fallback={<div>No context</div>}>
-      <div>
-        <span>Deeply Nested: Form is {form.isDirty ? 'dirty' : 'clean'}</span>
-      </div>
+      {(ctx) => (
+        <div>
+          <span>Deeply Nested: Form is {ctx().isDirty ? 'dirty' : 'clean'}</span>
+        </div>
+      )}
     </Show>
   )
 }
