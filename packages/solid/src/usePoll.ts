@@ -1,5 +1,5 @@
-import type { PollOptions, ReloadOptions } from '@inertiajs/core'
-import { notImplemented } from './notImplemented'
+import { router, type PollOptions, type ReloadOptions } from '@inertiajs/core'
+import { createSignal, onSettled } from 'solid-js'
 
 export interface InertiaPoll {
   start: () => void
@@ -8,10 +8,36 @@ export interface InertiaPoll {
   readonly polling: boolean
 }
 
+/**
+ * Reloads the page every `interval` milliseconds while the component is mounted. A function `requestOptions` is
+ * called for each poll, so it can read the current state.
+ */
 export default function usePoll(
-  _interval: number,
-  _requestOptions?: ReloadOptions | (() => ReloadOptions),
-  _options?: PollOptions,
+  interval: number,
+  requestOptions: ReloadOptions | (() => ReloadOptions) = {},
+  options: PollOptions = { autoStart: true },
 ): InertiaPoll {
-  return notImplemented('usePoll')
+  const autoStart = options.autoStart ?? true
+  const [polling, setPolling] = createSignal(autoStart)
+  let poll: ReturnType<typeof router.poll> | undefined
+
+  onSettled(() => {
+    poll = router.poll(interval, requestOptions, { ...options, autoStart })
+
+    return () => poll?.destroy()
+  })
+
+  return {
+    start() {
+      poll?.start()
+      setPolling(true)
+    },
+    stop() {
+      poll?.stop()
+      setPolling(false)
+    },
+    get polling() {
+      return polling()
+    },
+  }
 }
