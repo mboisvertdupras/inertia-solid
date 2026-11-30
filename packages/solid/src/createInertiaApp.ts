@@ -22,7 +22,7 @@ import type { ResolvedComponent } from './types'
 
 type Shared = PageProps & SharedPageProps
 /** `renderToString` and `await renderToStream(...)` both fit: the adapter awaits the result. */
-type Render = (fn: () => JSX.Element) => string | PromiseLike<string>
+type Render = (fn: () => JSX.Element, options?: { nonce?: string }) => string | PromiseLike<string>
 type Resolved = ResolvedComponent | { default: ResolvedComponent }
 type Resolve<S extends PageProps> = (name: string, page?: Page<S>) => Resolved | Promise<Resolved>
 type Setup<S extends PageProps, El> = {
@@ -119,6 +119,7 @@ export default async function createInertiaApp<S extends PageProps = Shared>({
         : withApp
           ? withApp(app, { ssr: true, page })
           : app(),
+      { nonce },
     )
 
     // `hydrate` needs Solid's bootstrap (`_$HY`) in the document before the app script runs
