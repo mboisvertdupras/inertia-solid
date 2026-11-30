@@ -1,0 +1,253 @@
+import {
+  getScrollableParent,
+  useInfiniteScroll,
+  type InfiniteScrollActionSlotProps,
+  type InfiniteScrollComponentBaseProps,
+  type InfiniteScrollRef,
+  type InfiniteScrollSlotProps,
+  type ReloadOptions,
+  type UseInfiniteScrollProps,
+} from '@inertiajs/core'
+import { dynamic, type JSX } from '@solidjs/web'
+import { createEffect, createMemo, createStore, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { renderSlot, type Slot } from './slot'
+import usePage from './usePage'
+
+/** A CSS selector, or a getter for an element captured through a `ref` callback (read lazily, after mount). */
+export type InfiniteScrollElement = string | (() => HTMLElement | null | undefined)
+
+export interface InfiniteScrollProps
+  extends InfiniteScrollComponentBaseProps,
+    Omit<JSX.HTMLAttributes<HTMLElement>, keyof InfiniteScrollComponentBaseProps | 'children' | 'ref'> {
+  children?: Slot<InfiniteScrollSlotProps>
+  startElement?: InfiniteScrollElement
+  endElement?: InfiniteScrollElement
+  itemsElement?: InfiniteScrollElement
+  previous?: Slot<InfiniteScrollActionSlotProps>
+  next?: Slot<InfiniteScrollActionSlotProps>
+  loading?: Slot<InfiniteScrollActionSlotProps>
+  params?: ReloadOptions
+  /** Receives the controls each time the scroll instance is created, once the items element exists. */
+  ref?: (ref: InfiniteScrollRef) => void
+}
+
+type Side = 'previous' | 'next'
+
+/** Props of the component that must not reach the items element. */
+const componentOnlyProps = new Set<PropertyKey>([
+  'data', 'buffer', 'as', 'manual', 'manualAfter', 'preserveUrl', 'reverse', 'autoScroll', 'onlyNext', 'onlyPrevious',
+  'startElement', 'endElement', 'itemsElement', 'previous', 'next', 'loading', 'params', 'children', 'ref',
+])
+
+const resolveElement = (
+  element: InfiniteScrollElement | undefined,
+  fallback: HTMLElement | undefined,
+): HTMLElement | null => {
+  if (!element) {
+    return fallback ?? null
+  }
+
+  return typeof element === 'string' ? document.querySelector<HTMLElement>(element) : (element() ?? null)
+}
+
+const scrollToBottom = (scrollableParent: HTMLElement | null) => {
+  if (scrollableParent) {
+    scrollableParent.scrollTo({ top: scrollableParent.scrollHeight, behavior: 'instant' })
+  } else {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })
+  }
+}
+
+/**
+ * Loads the previous and next pages of a paginated prop as the start and end triggers scroll into view. Core's
+ * `useInfiniteScroll` owns the requests, the observers, the URL and the scroll position. This component owns the
+ * state the slots read: one `{ loading, hasMore }` record per side and the request count.
+ */
+export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element {
+  const page = usePage()
+  const scrollProp = untrack(() => page.scrollProps?.[props.data])
+  const [state, setState] = createStore({
+    previous: { loading: false, hasMore: !!scrollProp?.previousPage },
+    next: { loading: false, hasMore: !!scrollProp?.nextPage },
+    requestCount: 0,
+  })
+
+  let instance: UseInfiniteScrollProps | undefined
+  let itemsElement: HTMLElement | undefined
+  const triggerElements: Partial<Record<Side, HTMLElement>> = {}
+
+  const customElement = (side: Side) => (side === 'previous' ? props.startElement : props.endElement)
+  const fetchSide = (side: Side) =>
+    side === 'previous' ? instance?.dataManager.fetchPrevious() : instance?.dataManager.fetchNext()
+
+  const autoLoad = createMemo(
+    () => !(props.manual || ((props.manualAfter ?? 0) > 0 && state.requestCount >= (props.manualAfter ?? 0))),
+  )
+
+  const syncFromDataManager = () => {
+    const dataManager = instance?.dataManager
+
+    if (dataManager) {
+      setState((draft) => {
+        draft.requestCount = dataManager.getRequestCount()
+        draft.previous.hasMore = dataManager.hasPrevious()
+        draft.next.hasMore = dataManager.hasNext()
+      })
+    }
+  }
+
+  const finishRequest = (side: Side, completed: boolean) => {
+    setState((draft) => {
+      draft[side].loading = false
+    })
+
+    if (completed) {
+      syncFromDataManager()
+    }
+
+    flush()
+  }
+
+  createEffect(
+    () => [props.data, props.startElement, props.endElement, props.itemsElement] as const,
+    () => {
+      const items = resolveElement(props.itemsElement, itemsElement)
+
+      if (!items) {
+        return
+      }
+
+      const start = resolveElement(props.startElement, triggerElements.previous)
+      const end = resolveElement(props.endElement, triggerElements.next)
+      const scrollableParent = getScrollableParent(items)
+
+      const scroll = useInfiniteScroll({
+        getPropName: () => props.data,
+        inReverseMode: () => props.reverse ?? false,
+        shouldFetchNext: () => !props.onlyPrevious,
+        shouldFetchPrevious: () => !props.onlyNext,
+        shouldPreserveUrl: () => props.preserveUrl ?? false,
+        getReloadOptions: () => props.params ?? {},
+
+        getTriggerMargin: () => props.buffer ?? 0,
+        getStartElement: () => start as HTMLElement,
+        getEndElement: () => end as HTMLElement,
+        getItemsElement: () => items,
+        getScrollableParent: () => scrollableParent,
+
+        onBeforePreviousRequest: () => setState((draft) => void (draft.previous.loading = true)),
+        onBeforeNextRequest: () => setState((draft) => void (draft.next.loading = true)),
+        onCompletePreviousRequest: ({ completed }) => finishRequest('previous', completed),
+        onCompleteNextRequest: ({ completed }) => finishRequest('next', completed),
+        onDataReset: syncFromDataManager,
+      })
+
+      instance = scroll
+      syncFromDataManager()
+
+      scroll.elementManager.setupObservers()
+      scroll.elementManager.processServerLoadedElements(scroll.dataManager.getLastLoadedPage())
+
+      if (autoLoad()) {
+        scroll.elementManager.enableTriggers()
+      }
+
+      const { fetchNext, fetchPrevious, hasPrevious, hasNext } = scroll.dataManager
+      props.ref?.({ fetchNext, fetchPrevious, hasPrevious, hasNext })
+
+      return () => {
+        scroll.flush()
+        instance = undefined
+      }
+    },
+  )
+
+  createEffect(
+    () => [autoLoad(), props.onlyNext, props.onlyPrevious] as const,
+    ([auto]) => {
+      if (auto) {
+        instance?.elementManager.enableTriggers()
+      } else {
+        instance?.elementManager.disableTriggers()
+      }
+    },
+  )
+
+  onSettled(() => {
+    if (props.autoScroll ?? props.reverse) {
+      scrollToBottom(getScrollableParent(resolveElement(props.itemsElement, itemsElement)))
+    }
+  })
+
+  const autoMode = (side: Side) => autoLoad() && !(side === 'previous' ? props.onlyNext : props.onlyPrevious)
+
+  const actionSlot = (side: Side): InfiniteScrollActionSlotProps => ({
+    get loading() {
+      return state[side].loading
+    },
+    get loadingPrevious() {
+      return state.previous.loading
+    },
+    get loadingNext() {
+      return state.next.loading
+    },
+    fetch: () => fetchSide(side),
+    get autoMode() {
+      return autoMode(side)
+    },
+    get manualMode() {
+      return !autoMode(side)
+    },
+    get hasMore() {
+      return state[side].hasMore
+    },
+    get hasPrevious() {
+      return state.previous.hasMore
+    },
+    get hasNext() {
+      return state.next.hasMore
+    },
+  })
+
+  const itemsSlot: InfiniteScrollSlotProps = {
+    get loading() {
+      return state.previous.loading || state.next.loading
+    },
+    get loadingPrevious() {
+      return state.previous.loading
+    },
+    get loadingNext() {
+      return state.next.loading
+    },
+  }
+
+  const trigger = (side: Side) => {
+    const slot = actionSlot(side)
+    const content = () => (side === 'previous' ? props.previous : props.next)
+
+    return (
+      <Show when={!customElement(side)}>
+        <div ref={(element) => (triggerElements[side] = element)}>
+          <Show when={content()} fallback={<Show when={state[side].loading}>{renderSlot(props.loading, slot)}</Show>}>
+            {renderSlot(content(), slot)}
+          </Show>
+        </div>
+      </Show>
+    )
+  }
+
+  const Items = dynamic(() => props.as ?? 'div')
+
+  const elements = [
+    trigger('previous'),
+    <Items
+      {...omit(props, (key) => componentOnlyProps.has(key))}
+      ref={(element: HTMLElement) => (itemsElement = element)}
+    >
+      {renderSlot(props.children, itemsSlot)}
+    </Items>,
+    trigger('next'),
+  ]
+
+  return <>{props.reverse ? [...elements].reverse() : elements}</>
+}

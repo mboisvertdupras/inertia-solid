@@ -1,10 +1,14 @@
 import { InfiniteScroll } from '@inertia-solid/solid'
+import type { JSX } from '@solidjs/web'
 import { For } from 'solid-js'
 import { User } from './UserCard'
 
+// A static style object is compiled into the template without spaces, and the spec selects on `overflow-x: scroll`.
+const containerStyle: JSX.CSSProperties = { height: '120px', 'overflow-x': 'scroll', display: 'flex', width: '100vw' }
+
 export default (props: { users: { data: User[] } }) => {
   return (
-    <div style={{ height: '120px', 'overflow-x': 'scroll', display: 'flex', width: '100vw' }}>
+    <div style={containerStyle}>
       <InfiniteScroll
         data="users"
         style={{ display: 'flex', gap: '20px', height: '120px' }}
