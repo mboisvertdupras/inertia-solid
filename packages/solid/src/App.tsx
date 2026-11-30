@@ -74,6 +74,8 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
   )
 
   if (!isServer) {
+    let swaps = 0
+
     router.init<ResolvedComponent>({
       initialPage: props.initialPage,
       resolveComponent: props.resolveComponent,
@@ -88,7 +90,7 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
           assignKeys(draft.props, nextPage.props)
           assignKeys(draft, nextPage, 'props')
         })
-        setCurrent((previous) => ({ component, key: preserveState ? previous.key : Date.now() }))
+        setCurrent((previous) => ({ component, key: preserveState ? previous.key : ++swaps }))
         flush()
         // The title callback reads the page store, so rerun it after the swap
         headManager.forceUpdate()

@@ -29,3 +29,15 @@ test.describe('Arrow function layouts', () => {
     expect(warnings.filter((text) => text.startsWith('[Inertia]'))).toEqual([])
   })
 })
+
+test('every swap without preserveState re-creates the page, even two in the same millisecond', async ({ page }) => {
+  // Timers keep running, and every Date.now() returns the same value, as two swaps within one millisecond see
+  await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'))
+  await page.goto('/solid-adapter/same-tick-swaps')
+  await expect(page.locator('#mount')).toHaveText('1')
+
+  await page.getByRole('button', { name: 'Swap twice' }).click()
+
+  await expect(page.locator('#step')).toHaveText('2')
+  await expect(page.locator('#mount')).toHaveText('3')
+})
