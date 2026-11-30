@@ -1,0 +1,35 @@
+inertia-solid is under the MIT licence in LICENSE, except for the third-party files listed here.
+
+Inertia (https://github.com/inertiajs/inertia), v3.11.0, commit f3125577a9e5a5a8bcdecffefc2e6577282f7868, MIT licence, Copyright (c) Jonathan Reinink <jonathan@reinink.ca>.
+
+These paths are copied or ported from it and stay under its notice:
+
+- tests/, copied from upstream tests/ (all 64 upstream *.spec.ts files, support.ts, and app/server.js, app/helpers.js, app/eloquent.js, app/server-status.js, app/ssr.js, app/package.json). Except tests/solid-adapter.spec.ts and tests/README.md, which are this repo's own. Notice: tests/LICENSE.
+- packages/solid/test-app/, ported from upstream packages/react/test-app page for page, with Pages/FormHelper/ReservedKeys.tsx from the vue3 and svelte test apps and solidFramework.ts from packages/vite/src/frameworks/react.ts. Except README.md, Layouts/ArrowLayout.tsx and Pages/SolidAdapter/, which are this repo's own. Notice: packages/solid/test-app/LICENSE.
+- playwright.config.ts and playwright.js, copied from the upstream repository root. Their notice is the Inertia notice below.
+
+tests/README.md lists the edits made to the copied files.
+
+Inertia's notice:
+
+MIT License
+
+Copyright (c) Jonathan Reinink <jonathan@reinink.ca>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
