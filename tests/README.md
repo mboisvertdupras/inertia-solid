@@ -60,10 +60,6 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | `form-helper.spec.ts:1124` | it re-renders the component when setData is called programmatically; setDefaults callback in useEffect executes once per change | `setData` re-renders the component, and a `setDefaults` call inside an effect runs once per change |
 | `pages.spec.ts:94` | can have a persistent layout (array of components); can have a persistent layout (function declaration component) | persistent layouts given as an array, or as a function declaration |
 
-### Expected failure: Reserved Keys
-
-`form-helper.spec.ts` "Reserved Keys" (line 1236) is skipped only for `react`, so it runs under `PACKAGE=solid`. It cannot pass with a React-shaped form. The test visits `/form-helper/reserved-keys` and expects a `[Inertia] useForm()` console error for a field named `progress`. Upstream has that page only in the vue3 and svelte test apps. Those adapters put form fields directly on the form object, so a field named like a form member clashes with it. React keeps form data under `form.data`, so that clash cannot happen. The Solid adapter's `useForm` follows the React shape, so the Solid test app has no such page either. Count this test as an expected failure, not as an adapter bug.
-
 ### Excluded
 
 - `tests/core/*.test.ts` is not copied. These five files unit-test core internals by importing `../../packages/core/src/*`, which this repo does not contain because core comes from npm. They never touch an adapter.
@@ -134,7 +130,6 @@ None of these is an adapter bug. For each one, the Solid code path matches the R
 
 | Test | Browsers | Cause |
 | --- | --- | --- |
-| `form-helper.spec.ts:1238` Reserved Keys | both | Expected failure, see "Expected failure: Reserved Keys" above. Rechecked at the pin: only the vue3 and svelte test apps have `Pages/FormHelper/ReservedKeys`, and only those adapters check for reserved keys (`packages/vue3/src/useForm.ts:26-41`, `packages/svelte/src/useForm.svelte.ts:30-47`). |
 | `links.spec.ts:658` preserve-scroll from a callback | WebKit | Linux WebKit's default font wraps the "Preserve Scroll (Callback)" link onto two lines, and its box starts at x = -7. Before it clicks, Playwright scrolls the link into view, which resets the document's `scrollLeft` from 5 to 0. A copy of the page with no scripts behaves the same. On Chromium the link sits on one line. |
 | `manual-visits.spec.ts:760` untracked scroll regions (visit method) | WebKit | Same cause. The "Reset Scroll" link wraps, and hovering it scrolls the document to (0, 0) and the slot from (10, 15) to (76, 0). A copy of the page with no scripts behaves the same. |
 | `precognition.spec.ts:559` automatic cancel, both variants | WebKit | The spec's WebKit branch expects macOS WebKit's abort text, `cancelled`. Linux WebKit reports `Load request cancelled`, for a plain `XMLHttpRequest.abort()` and for a `fetch` with `AbortController` alike. The cancel itself works: 1 failed request and 1 response with status 422, as the test expects. |

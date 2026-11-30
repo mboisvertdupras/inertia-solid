@@ -6,7 +6,7 @@ The design note is in [docs/design.md](docs/design.md). It covers the public API
 
 ## Conformance
 
-The adapter runs Inertia's own Playwright suite, copied from `inertiajs/inertia` at `v3.11.0`. These are the counts at commit `513253e`, one run each, with 2 workers. [tests/README.md](tests/README.md) gives the reason for every skip and the cause of every failure. None of the failures is an adapter bug.
+The adapter runs Inertia's own Playwright suite, copied from `inertiajs/inertia` at `v3.11.0`. These are the counts at commit `513253e`, one run each, with 2 workers. [tests/README.md](tests/README.md) gives the reason for every skip and the cause of every failure. Apart from Reserved Keys, described below, none of the failures is an adapter bug.
 
 | Mode | Browser | Total | Passed | Failed | Skipped | Flaky |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ The adapter runs Inertia's own Playwright suite, copied from `inertiajs/inertia`
 | SSR | Chromium | 29 | 27 | 0 | 2 | 0 |
 | SSR | WebKit | 29 | 27 | 0 | 2 | 0 |
 
-The Chromium fails are the expected Reserved Keys failure and one timing race in the test. Of the WebKit fails, 4 come from Linux WebKit (upstream runs WebKit only on macOS), 2 are timing races in the tests under CPU load, and 1 is the Reserved Keys failure.
+At that commit the adapter did not check for reserved keys, so the Reserved Keys test (`form-helper.spec.ts:1238`) failed on both browsers. `useForm` now checks them as Vue and Svelte do, and the test passes. The other Chromium fail is one timing race in the test. Of the other WebKit fails, 4 come from Linux WebKit (upstream runs WebKit only on macOS) and 2 are timing races in the tests under CPU load.
 
 Versions, checked on npm and GitHub on 2026-11-30 and unchanged since the pin:
 
