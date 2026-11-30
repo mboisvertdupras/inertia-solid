@@ -9,7 +9,8 @@ export default function Layout(props: { children?: JSX.Element }) {
     <div>
       <header>
         <nav>
-          <Link href="/">Home</Link> <Link href="/about">About</Link> <Link href="/me">Me</Link>
+          <Link href="/">Home</Link> <Link href="/about">About</Link> <Link href="/me">Me</Link>{' '}
+          <Link href="/contact">Contact</Link>
         </nav>
         <p id="user">Signed in as {page.props.auth.user.name}</p>
         <Show when={page.flash.message}>
