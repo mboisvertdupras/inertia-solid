@@ -15,7 +15,7 @@ The adapter runs Inertia's own Playwright suite, copied from `inertiajs/inertia`
 | SSR | Chromium | 29 | 27 | 0 | 2 | 0 |
 | SSR | WebKit | 29 | 27 | 0 | 2 | 0 |
 
-At that commit the adapter did not check for reserved keys, so the Reserved Keys test (`form-helper.spec.ts:1238`) failed on both browsers. `useForm` now checks them as Vue and Svelte do, and the test passes. The other Chromium fail, `deferred-props-cancellation.spec.ts:103`, is a deterministic failure that upstream React shares. An independent run on an idle Mac (macOS, Playwright 1.65.1) failed it 10 of 10 times on Chromium for Solid, and React fails it the same way. Of the other WebKit fails, 4 come from Linux WebKit (upstream runs WebKit only on macOS) and 2 are timing races in the tests under CPU load. The same Mac run found 12 QUERY-method tests that fail on macOS WebKit for Solid, React and Vue alike, and `infinite-scroll.spec.ts:649` flaky on Chromium for Solid and React. [tests/README.md](tests/README.md) lists them under "macOS".
+At that commit the adapter did not check for reserved keys, so the Reserved Keys test (`form-helper.spec.ts:1238`) failed on both browsers. `useForm` now checks them as Vue and Svelte do, and the test passes. Solid keeps fields under `form.data`, so the `[Inertia] useForm()` reserved-key error is kept for parity with Vue and Svelte and nothing is actually overwritten; the reserved names include `data`, `errors`, `progress`, `processing`, `query`, `reset` and `submit`. The other Chromium fail, `deferred-props-cancellation.spec.ts:103`, fails every run on macOS Chromium for Solid and for upstream React (independent run on an idle Mac, Playwright 1.65.1, 10 of 10), and 1 of 48 replays on this Linux box. It is a failure shared with upstream React, not adapter-caused. Of the other WebKit fails, 4 come from Linux WebKit (upstream runs WebKit only on macOS) and 2 are timing races in the tests under CPU load. The same Mac run found 12 QUERY-method tests that fail on macOS WebKit for Solid, React and Vue alike, and `infinite-scroll.spec.ts:649` flaky on Chromium for Solid and React. [tests/README.md](tests/README.md) lists them under "macOS".
 
 Counts at the head of the post-close fixes: PLACEHOLDER, filled in by the final runs.
 
@@ -37,12 +37,12 @@ Versions, checked on npm and GitHub on 2026-11-30 and unchanged since the pin:
 ```tsx
 const ArrowLayout = (props) => <div>{props.children}</div>
 
-Page.layout = ArrowLayout                          // a callback: the page renders without the layout
+Page.layout = ArrowLayout                          // a callback: the layout is lost
 Page.layout = [ArrowLayout]                        // a layout
 Page.layout = (h, page) => h(ArrowLayout, [page])  // a layout
 ```
 
-A function declaration works bare. In the browser, a callback that returns DOM nodes logs an `[Inertia]` warning that names these fixes, and the page renders without the layout. The server cannot see the mistake, because its JSX output is markup.
+A function declaration works bare. In the browser, an arrow layout whose root is a native element returns a DOM node: the adapter logs an `[Inertia]` warning that names these fixes, and the page renders without the layout. The warning catches only that case. An arrow whose root is a flow component such as `<Show>` returns a function, which is taken as the layout component, so the layout renders without the page content and nothing is logged. On the server a bare arrow layout's result is SSR markup, which is read as layout props, so with a default layout the client and the server disagree. The rule stays the same: put an arrow layout in an array, use a function declaration, or write `(h, page) => h(ArrowLayout, [page])`.
 
 ## Live props over Laravel Echo
 
