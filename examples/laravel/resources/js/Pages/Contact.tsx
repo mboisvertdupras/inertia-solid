@@ -1,4 +1,4 @@
-import { useForm } from '@inertia-solid/solid'
+import { Head, useForm } from '@inertia-solid/solid'
 import { Show } from 'solid-js'
 
 export default function Contact() {
@@ -14,6 +14,7 @@ export default function Contact() {
 
   return (
     <>
+      <Head title="Contact" />
       <h1>Contact</h1>
       <form onSubmit={submit}>
         <p>

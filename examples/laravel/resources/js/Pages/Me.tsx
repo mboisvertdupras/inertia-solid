@@ -1,10 +1,11 @@
-import { usePage } from '@inertia-solid/solid'
+import { Head, usePage } from '@inertia-solid/solid'
 
 export default function Me() {
   const page = usePage()
 
   return (
     <>
+      <Head title="Me" />
       <h1>Me</h1>
       <dl>
         <dt>Name</dt>
