@@ -187,13 +187,12 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
 
       throw error
     } finally {
-      // A request that a newer submit replaced must not end the newer one's processing state.
+      if (state.isMounted()) {
+        state.finishProcessing()
+      }
+
       if (inFlight === flight) {
         inFlight = null
-
-        if (state.isMounted()) {
-          state.finishProcessing()
-        }
       }
 
       options.onFinish?.()

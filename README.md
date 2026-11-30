@@ -13,10 +13,11 @@ import { createInertiaApp } from '@inertia-solid/solid'
 import { echo } from '@inertia-solid/solid/echo'
 import Echo from 'laravel-echo'
 
-const instance = new Echo({ /* broadcaster options */ })
+// Echo connects when it is constructed, so build it on the first subscription.
+let instance: Echo<'reverb'> | undefined
 
 createInertiaApp({
-  live: echo({ resolve: () => instance }),
+  live: echo({ resolve: () => (instance ??= new Echo<'reverb'>({ broadcaster: 'reverb' /* , ... */ })) }),
   // ...
 })
 ```
