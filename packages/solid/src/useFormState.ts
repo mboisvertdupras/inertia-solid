@@ -1,6 +1,5 @@
 import {
   config,
-  router,
   UseFormUtils,
   type ErrorValue,
   type FormDataErrors,
@@ -20,8 +19,9 @@ import {
   type ValidationConfig,
   type Validator,
 } from 'laravel-precognition'
-import { createEffect, createMemo, createSignal, createStore, deep, onCleanup, snapshot, type StoreSetter } from 'solid-js'
+import { createMemo, createSignal, createStore, deep, onCleanup, snapshot, type StoreSetter } from 'solid-js'
 import type { FormState, Precognition } from './formHelper'
+import { rememberEffect, restoreRemembered } from './useRemember'
 
 export interface UseFormStateOptions<TForm extends object> {
   data: TForm | (() => TForm)
@@ -57,7 +57,7 @@ const createFormStore = <T extends object>(initial: T) =>
   createStore(initial as unknown as Record<string, unknown>) as unknown as [T, StoreSetter<T>]
 
 const restore = <T>(rememberKey: string | null | undefined, name: 'data' | 'errors'): T | undefined =>
-  rememberKey ? (router.restore(`${rememberKey}:${name}`) as T | undefined) : undefined
+  rememberKey ? restoreRemembered<T>(`${rememberKey}:${name}`) : undefined
 
 export default function useFormState<TForm extends object>(options: UseFormStateOptions<TForm>): FormStateInternals<TForm> {
   const { data: dataOption, rememberKey } = options
@@ -96,20 +96,8 @@ export default function useFormState<TForm extends object>(options: UseFormState
   })
 
   if (rememberKey) {
-    createEffect(
-      () => deep(data),
-      (current) => {
-        const kept = Object.entries(current).filter(([key]) => !excludeKeys.includes(key))
-
-        router.remember(Object.fromEntries(kept), `${rememberKey}:data`)
-      },
-    )
-    createEffect(
-      () => deep(errors),
-      (current) => {
-        router.remember(current, `${rememberKey}:errors`)
-      },
-    )
+    rememberEffect(`${rememberKey}:data`, () => deep(data), () => excludeKeys)
+    rememberEffect(`${rememberKey}:errors`, () => deep(errors))
   }
 
   // `snapshot` sees writes that are still pending, so a read after a write in the same tick is current.
