@@ -31,9 +31,14 @@ const isRenderFunction = (value: unknown): value is LayoutResolver => isArrowFun
 const isLayoutCallback = (value: unknown): value is (props: Page['props']) => unknown =>
   isArrowFunction(value) && value.length <= 1
 
+/** A layout callback's result that an arrow component rendered. Only the browser can see it: server JSX is markup. */
+const isRenderedElement = (value: unknown): boolean =>
+  typeof Node !== 'undefined' &&
+  (value instanceof Node || (Array.isArray(value) && value.some((item) => item instanceof Node)))
+
 /**
  * Describes what to render: each layout, outermost first, with the page as the innermost child.
- * Pure. The renderer keeps a level mounted while its component is the same function.
+ * Pure, apart from the arrow-layout warning. The renderer keeps a level mounted while its component is the same function.
  * Layout props merge the page props, the layout's own, `setLayoutProps` for all layouts,
  * and `setLayoutProps` for the layout of that name, later ones winning.
  */
@@ -57,6 +62,17 @@ export function buildRenderTree(options: {
 
   if (isLayoutCallback(layoutValue)) {
     const result = layoutValue(page.props)
+
+    if (isRenderedElement(result)) {
+      console.warn(
+        `[Inertia] The layout of page "${page.component}" is an arrow function with at most one parameter, so it ran as a ` +
+          'layout callback and returned elements. The page renders without it. To use an arrow function component as ' +
+          'a layout, put it in an array (`Page.layout = [ArrowLayout]`), write it as a function declaration, or use ' +
+          '`(h, page) => h(ArrowLayout, [page])`.',
+      )
+
+      return child
+    }
 
     if (isPropsObjectOrCallback(result, isComponent)) {
       effectiveLayout = defaultLayout?.(page.component, page)

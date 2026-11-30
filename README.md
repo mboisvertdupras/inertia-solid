@@ -28,6 +28,20 @@ Versions, checked on npm and GitHub on 2026-11-30 and unchanged since the pin:
 | Inertia suite | `inertiajs/inertia` `v3.11.0` (`f3125577`) |
 | `@playwright/test` | 1.65.1, with Chromium headless shell 1255 and WebKit 2388 |
 
+## Layouts
+
+`Page.layout` takes the forms in the [layouts docs](https://inertiajs.com/docs/v3/the-basics/layouts), with Vue's and Svelte's `(h, page) => h(Layout, [page])` as the render function ([docs/design.md](docs/design.md), D3). A bare arrow function with at most one parameter is a layout callback over the page props, as in React and Vue. A Solid arrow component looks the same, so the adapter cannot tell the two apart:
+
+```tsx
+const ArrowLayout = (props) => <div>{props.children}</div>
+
+Page.layout = ArrowLayout                          // a callback: the page renders without the layout
+Page.layout = [ArrowLayout]                        // a layout
+Page.layout = (h, page) => h(ArrowLayout, [page])  // a layout
+```
+
+A function declaration works bare. In the browser, a callback that returns DOM nodes logs an `[Inertia]` warning that names these fixes, and the page renders without the layout. The server cannot see the mistake, because its JSX output is markup.
+
 ## Live props over Laravel Echo
 
 `@laravel/echo-solid` does not exist, so the adapter has no bound Echo instance to fall back on. A bare `echo()` is not supported: pass `resolve`, a function that returns your Echo instance.

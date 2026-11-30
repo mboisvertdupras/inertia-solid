@@ -66,6 +66,10 @@ Page.layout = (h, page) => h(SiteLayout, [page])           // render function; n
 Page.layout = () => ({ app: { component: AppLayout, props: { title: 'x' } } })   // callback / named
 ```
 
+A bare arrow with at most one parameter is a callback, so an arrow component goes in an array, `[ArrowLayout]`, or in
+the render function. A function declaration works bare. In the browser, a callback that returns DOM nodes logs an
+`[Inertia]` warning and the page renders without the layout (`Pages/SolidAdapter/ArrowLayout.tsx`).
+
 Reactive objects. These return one object whose state members are getters. Read them in JSX, a memo or an effect
 compute. Never destructure: `const { start, polling } = usePoll(...)` freezes `polling`. Keep the object and read `poll.polling`.
 

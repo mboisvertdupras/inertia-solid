@@ -54,11 +54,19 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | --- | --- | --- |
 | `configure-inertia-app.spec.ts:58` | it wraps the app in StrictMode when enabled | the `strictMode` option of `createInertiaApp`. Solid has no StrictMode, and the Solid adapter drops the option. |
 | `configure-inertia-app.spec.ts:67` | it does not wrap the app in StrictMode by default | the same option, off by default |
-| `default-layout.spec.ts:40` | it supports anonymous arrow functions as layout components | a default `layout` given as an inline arrow component |
+| `default-layout.spec.ts:40` | it supports anonymous arrow functions as layout components | a default `layout` given as an inline arrow component. For a page's own `layout`, `tests/solid-adapter.spec.ts` checks the Solid rule (see "Adapter-own tests"). |
 | `form-component.spec.ts:1629` | it preserves the internal state of child components | `<Form>` keeps child component state across a submit |
 | `form-helper.spec.ts:70` | submits latest data when functional setData and post are called synchronously; submits latest data when two synchronous setData calls precede post; submits latest data when setData and post are called synchronously with rememberKey | `useForm` reads the latest `setData` result when `post` runs in the same tick |
 | `form-helper.spec.ts:1124` | it re-renders the component when setData is called programmatically; setDefaults callback in useEffect executes once per change | `setData` re-renders the component, and a `setDefaults` call inside an effect runs once per change |
 | `pages.spec.ts:94` | can have a persistent layout (array of components); can have a persistent layout (function declaration component) | persistent layouts given as an array, or as a function declaration |
+
+### Adapter-own tests
+
+`tests/solid-adapter.spec.ts` is this repo's own file, not a copy from upstream. It checks Solid behaviour that no upstream spec covers, against pages under `packages/solid/test-app/Pages/SolidAdapter/`. Upstream's catch-all route renders them, so `tests/app/server.js` needs no edit. The re-sync `diff -r` lists the file as only in this repo. Client mode therefore runs 1200 upstream tests plus the tests in this file.
+
+| Test | What it covers |
+| --- | --- |
+| Arrow function layouts | A bare arrow layout logs an `[Inertia]` warning and the page renders without it. `[ArrowLayout]` renders the layout. This covers the Solid side of the React-only `default-layout.spec.ts:40`. |
 
 ### Excluded
 
