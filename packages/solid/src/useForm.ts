@@ -47,16 +47,25 @@ function validateFormDataKeys<TForm extends object>(data: TForm): void {
 
   if (reservedFormKeys === null) {
     bootstrapping = true
-    // A detached root takes no hydration id, so the one-off probe cannot shift the ids of the component that runs it
-    reservedFormKeys = runWithOwner(null, () =>
-      createRoot((dispose) => {
-        const keys = new Set(Object.keys(useForm({})))
-        dispose()
+    try {
+      // A detached root takes no hydration id, so the one-off probe cannot shift the ids of the component that runs it
+      reservedFormKeys = runWithOwner(null, () =>
+        createRoot((dispose) => {
+          const keys = new Set(Object.keys(useForm({})))
+          dispose()
 
-        return keys
-      }),
-    )
-    bootstrapping = false
+          return keys
+        }),
+      )
+    } catch {
+      // Solid dev can throw when the first useForm runs inside a computation; skip validation for this call and retry on the next
+    } finally {
+      bootstrapping = false
+    }
+
+    if (reservedFormKeys === null) {
+      return
+    }
   }
 
   const conflicts = Object.keys(data).filter((key) => reservedFormKeys!.has(key))

@@ -18,7 +18,9 @@ test.describe('Arrow function layouts', () => {
 
     await expect(page.locator('#page-content')).toHaveText('Arrow layout page')
     await expect(page.locator('#arrow-layout')).toHaveCount(0)
-    expect(warnings.some((text) => text.startsWith('[Inertia]') && text.includes('[ArrowLayout]'))).toBe(true)
+    await expect
+      .poll(() => warnings.some((text) => text.startsWith('[Inertia]') && text.includes('[ArrowLayout]')))
+      .toBe(true)
   })
 
   test('an arrow layout in an array renders around the page', async ({ page }) => {
