@@ -100,26 +100,27 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
         flush()
       },
     })
-
-    onSettled(() => {
-      const syncServerHead = (event: { detail: { page: Page } }) => {
-        headManager.updateServerHead(resolveServerHead(event.detail.page, props.serverHead))
-      }
-
-      const removeNavigateListener = router.on('navigate', syncServerHead)
-      const removeClientVisitListener = router.on('clientVisit', syncServerHead)
-      const unsubscribeLayoutProps = layoutPropsStore.subscribe(() => setDynamicLayoutProps(layoutPropsStore.get()))
-
-      // A page can call setLayoutProps while it mounts, before this runs
-      setDynamicLayoutProps(layoutPropsStore.get())
-
-      return () => {
-        removeNavigateListener()
-        removeClientVisitListener()
-        unsubscribeLayoutProps()
-      }
-    })
   }
+
+  // Called on the server too, where it never runs: it takes the same hydration id slot as on the client
+  onSettled(() => {
+    const syncServerHead = (event: { detail: { page: Page } }) => {
+      headManager.updateServerHead(resolveServerHead(event.detail.page, props.serverHead))
+    }
+
+    const removeNavigateListener = router.on('navigate', syncServerHead)
+    const removeClientVisitListener = router.on('clientVisit', syncServerHead)
+    const unsubscribeLayoutProps = layoutPropsStore.subscribe(() => setDynamicLayoutProps(layoutPropsStore.get()))
+
+    // A page can call setLayoutProps while it mounts, before this runs
+    setDynamicLayoutProps(layoutPropsStore.get())
+
+    return () => {
+      removeNavigateListener()
+      removeClientVisitListener()
+      unsubscribeLayoutProps()
+    }
+  })
 
   return (
     <HeadContext value={headManager}>
