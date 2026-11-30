@@ -41,6 +41,8 @@ export interface FormStateInternals<TForm extends object> {
   /** Runs the callback given to `transform`. */
   transformData(data: TForm): object
   precognitionEndpoint(): (() => UrlMethodPair) | null
+  /** Whether validation errors keep every message per field (`withAllErrors()`, else `form.withAllErrors` config). */
+  withAllErrors: { enabled(): boolean; enable(): void }
   /** `setDefaults` was called since the last submit, so a successful submit must not overwrite the defaults. */
   defaultsCalledInOnSuccess: boolean
   setProcessing(value: boolean): void
@@ -73,6 +75,7 @@ export default function useFormState<TForm extends object>(options: UseFormState
   let precognitionEndpoint = options.precognitionEndpoint ?? null
   let validator: Validator | null = null
   let withAllErrors: boolean | null = null
+  const allErrorsEnabled = () => withAllErrors ?? config.get('form.withAllErrors')
   let excludeKeys: string[] = []
 
   const [data, setStoreData] = createFormStore(restore<TForm>(rememberKey, 'data') ?? initialData)
@@ -275,7 +278,7 @@ export default function useFormState<TForm extends object>(options: UseFormState
           setTouchedFields(created.touched())
         })
         .on('errorsChanged', () => {
-          const validationErrors = (withAllErrors ?? config.get('form.withAllErrors'))
+          const validationErrors = allErrorsEnabled()
             ? created.errors()
             : toSimpleValidationErrors(created.errors())
 
@@ -365,6 +368,12 @@ export default function useFormState<TForm extends object>(options: UseFormState
     isMounted: () => mounted,
     transformData: (current) => transformCallback(current),
     precognitionEndpoint: () => precognitionEndpoint,
+    withAllErrors: {
+      enabled: allErrorsEnabled,
+      enable: () => {
+        withAllErrors = true
+      },
+    },
     defaultsCalledInOnSuccess: false,
     setProcessing,
     setProgress,
