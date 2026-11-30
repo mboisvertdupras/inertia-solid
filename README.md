@@ -17,7 +17,14 @@ The adapter runs Inertia's own Playwright suite, copied from `inertiajs/inertia`
 
 At that commit the adapter did not check for reserved keys, so the Reserved Keys test (`form-helper.spec.ts:1238`) failed on both browsers. `useForm` now checks them as Vue and Svelte do, and the test passes. Solid keeps fields under `form.data`, so the `[Inertia] useForm()` reserved-key error is kept for parity with Vue and Svelte and nothing is actually overwritten; the reserved names include `data`, `errors`, `progress`, `processing`, `query`, `reset` and `submit`. The other Chromium fail, `deferred-props-cancellation.spec.ts:103`, fails every run on macOS Chromium for Solid and for upstream React (independent run on an idle Mac, Playwright 1.65.1, 10 of 10), and 1 of 48 replays on this Linux box. It is a failure shared with upstream React, not adapter-caused. Of the other WebKit fails, 4 come from Linux WebKit (upstream runs WebKit only on macOS) and 2 are timing races in the tests under CPU load. The same Mac run found 12 QUERY-method tests that fail on macOS WebKit for Solid, React and Vue alike, and `infinite-scroll.spec.ts:649` flaky on Chromium for Solid and React. [tests/README.md](tests/README.md) lists them under "macOS".
 
-Counts at the head of the post-close fixes: PLACEHOLDER, filled in by the final runs.
+Counts at `6c3ae78`, the code head of the post-close fixes, run on 2026-11-30 with `--workers=2` on Linux:
+
+| Mode | Browser | Total | Passed | Failed | Skipped | Flaky |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Client | Chromium | 1204 | 1169 | 0 | 35 | 0 |
+| SSR | Chromium | 29 | 27 | 0 | 2 | 0 |
+
+Client mode now has 1204 tests: the 1200 upstream tests plus the 4 in `tests/solid-adapter.spec.ts`. `form-helper.spec.ts:1238` passes. `deferred-props-cancellation.spec.ts:103` passed in this Linux run. WebKit was not run in full at this commit.
 
 Versions, checked on npm and GitHub on 2026-11-30 and unchanged since the pin:
 

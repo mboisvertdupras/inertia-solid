@@ -159,7 +159,16 @@ An independent run on an idle Mac (macOS, Playwright 1.65.1) ran the suite for S
 
 ## Results
 
-Counts at the head of the post-close fixes: PLACEHOLDER, filled in by the final runs. Client mode now also runs `tests/solid-adapter.spec.ts` (see "Adapter-own tests").
+The post-close fixes were recorded at code head `6c3ae78` on 2026-11-30, with `--workers=2` because a marketing-os job was running. Client mode now also runs `tests/solid-adapter.spec.ts` (see "Adapter-own tests"), so it has 1204 tests in 64 spec files.
+
+| Mode | Browser | Command | Start | Total | Passed | Failed | Skipped | Flaky | Did not run |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Client | Chromium | `PACKAGE=solid node playwright.js --workers=2 --reporter=json` | 12:36:15 | 1204 | 1169 | 0 | 35 | 0 | 0 |
+| SSR | Chromium | `PACKAGE=solid SSR=true pnpm exec playwright test --project=chromium --workers=2 --reporter=json` | 12:45:30 | 29 | 27 | 0 | 2 | 0 | 0 |
+
+The client run took 9.1 minutes and the SSR run 12 seconds. There were no failures. `form-helper.spec.ts:1238` passed, and `deferred-props-cancellation.spec.ts:103` passed on this Linux box. WebKit was run only for the named group at this commit (form-helper, default-layout, layout-props, pages, infinite-scroll, when-visible, solid-adapter: 188 passed, 0 failed, 14 skipped).
+
+The step-4 runs below are kept for reference.
 
 The final step-4 runs were recorded at commit `513253ed99a60edf38d1e01a8f34e118a220ba0f` on 2026-11-30, one run per mode and browser, run one after another with `--workers=2` because a marketing-os job was running on the box. They used `@playwright/test` 1.65.1 with Chromium headless shell 1255 and WebKit 2388.
 
