@@ -2,18 +2,17 @@ import { isSameUrlWithoutQueryOrHash, partialReloadRequestsSomeProps, router } f
 import type { JSX } from '@solidjs/web'
 import { get } from 'es-toolkit/compat'
 import { createMemo, createSignal, Match, onSettled, Switch, untrack } from 'solid-js'
+import { renderSlot, type Slot } from './slot'
 import usePage from './usePage'
 
 export interface DeferredSlotProps {
   readonly reloading: boolean
 }
 
-type Slot<T> = T | ((slot: DeferredSlotProps) => T)
-
 export interface DeferredProps {
   /** Plain children, or a render function receiving `{ reloading }`. */
-  children: Slot<JSX.Element>
-  rescue?: Slot<JSX.Element>
+  children: Slot<DeferredSlotProps>
+  rescue?: Slot<DeferredSlotProps>
   fallback: JSX.Element | (() => JSX.Element)
   data: string | string[]
 }
@@ -90,13 +89,7 @@ export default function Deferred(props: DeferredProps): JSX.Element {
     },
   }
 
-  const render = (content: Slot<JSX.Element> | undefined) => {
-    if (typeof content !== 'function') {
-      return content
-    }
-
-    return content.length > 0 ? untrack(() => content(slot)) : (content as unknown as JSX.Element)
-  }
+  const render = (content: Slot<DeferredSlotProps> | undefined) => renderSlot(content, slot)
 
   const renderRescued = () => {
     const rescue = props.rescue
