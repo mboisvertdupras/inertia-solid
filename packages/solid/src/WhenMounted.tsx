@@ -1,11 +1,23 @@
 import type { JSX } from '@solidjs/web'
-import { notImplemented } from './notImplemented'
+import { createSignal, isHydrating, onSettled, Show } from 'solid-js'
+import { renderSlot, type Slot } from './slot'
 
 export interface WhenMountedProps {
-  children: JSX.Element | (() => JSX.Element)
-  fallback?: JSX.Element | (() => JSX.Element)
+  children: Slot<undefined>
+  fallback?: Slot<undefined>
 }
 
-export default function WhenMounted(_props: WhenMountedProps): JSX.Element {
-  return notImplemented('WhenMounted')
+/** Renders `fallback` on the server and while hydrating, and `children` everywhere else, remounts included. */
+export default function WhenMounted(props: WhenMountedProps): JSX.Element {
+  const [mounted, setMounted] = createSignal(typeof window !== 'undefined' && !isHydrating())
+
+  onSettled(() => {
+    setMounted(true)
+  })
+
+  return (
+    <Show when={mounted()} fallback={renderSlot(props.fallback, undefined)}>
+      {renderSlot(props.children, undefined)}
+    </Show>
+  )
 }
