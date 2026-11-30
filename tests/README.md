@@ -72,19 +72,25 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 
 ## Run the suite
 
-Only Chromium is installed on the build box. Use `--project=chromium` and at most two workers. Install with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` so that Playwright reuses the cached browser. `@playwright/test` is pinned to `1.65.1`, which uses `chromium-1255`. Upstream pins `1.58.2`. This repo uses the newer version because that is the Chromium build cached on the box. The spec files are the same with either version.
+Chromium and WebKit are installed on the build box. `@playwright/test` is pinned to `1.65.1`, which uses `chromium-1255` and `webkit-2388`. Upstream pins `1.58.2`. This repo uses the newer version because that is the Chromium build cached on the box. The spec files are the same with either version. Install with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` so that Playwright reuses the cached browsers.
+
+WebKit was installed with `pnpm exec playwright install webkit`. On this Ubuntu host it also needed `sudo pnpm exec playwright install-deps webkit`, because libgtk-4, GStreamer and libsoup-3 were missing. `playwright.config.ts` already defines upstream's `webkit` project (Desktop Safari, 15 s test timeout), so no config change is needed.
 
 ```sh
 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install
 
 # Client mode. The web server builds the test app and starts tests/app/server.js on port 13721.
 PACKAGE=solid pnpm exec playwright test --project=chromium --workers=2
+PACKAGE=solid pnpm exec playwright test --project=webkit --workers=2
 
 # SSR mode. This also builds dist/ssr.js and dist/ssr-auto.js and starts them on ports 13714 and 13722.
 PACKAGE=solid SSR=true pnpm exec playwright test --project=chromium --workers=2
+PACKAGE=solid SSR=true pnpm exec playwright test --project=webkit --workers=2
 ```
 
-The root scripts run the same two commands. `pnpm test` runs `PACKAGE=solid node playwright.js --workers=2`. Upstream's `playwright.js` adds `--project chromium` and passes every other argument through to `playwright test`. `pnpm test:ssr` runs `PACKAGE=solid SSR=true playwright test --project=chromium --workers=2`. Outside CI, Playwright reuses a server that is already listening on a port. Stop any stale `tests/app` or SSR server before a run.
+Upstream runs WebKit only on `macos-15` (`.github/workflows/playwright-webkit.yml:12` at the pin). This box runs Linux WebKit, which differs in a few ways that the spec files do not account for. See "Remaining failures" below.
+
+The root scripts run the Chromium commands. `pnpm test` runs `PACKAGE=solid node playwright.js --workers=2`. Upstream's `playwright.js` adds `--project chromium` and passes every other argument through to `playwright test`. `pnpm test:ssr` runs `PACKAGE=solid SSR=true playwright test --project=chromium --workers=2`. Outside CI, Playwright reuses a server that is already listening on a port. Stop any stale `tests/app` or SSR server before a run.
 
 Build the test app without the suite:
 
@@ -92,6 +98,50 @@ Build the test app without the suite:
 cd packages/solid/test-app
 pnpm build && pnpm build:ssr && pnpm build:ssr-auto
 ```
+
+## Skipped tests
+
+Every skip comes from a guard in upstream's spec file, unchanged. "C" and "W" mark the client-mode Chromium and WebKit runs.
+
+| Guard | Tests | C | W | Why it does not apply to Solid |
+| --- | --- | ---: | ---: | --- |
+| `configure-inertia-app.spec.ts:58`, `:67`, `PACKAGE !== 'react'` | 2 | 2 | 2 | StrictMode is a React feature. Solid has none, and the adapter drops the `strictMode` option. |
+| `default-layout.spec.ts:40`, `PACKAGE !== 'react'` | 1 | 1 | 1 | An inline arrow as a default layout component is a React form. Solid render-function layouts use Vue's and Svelte's `(h, page)` form (`docs/design.md`, D3). |
+| `form-component.spec.ts:1629`, `PACKAGE !== 'react'` | 1 | 1 | 1 | It checks that React keeps child state across a re-render. Solid components run once and do not re-render. |
+| `form-helper.spec.ts:70`, `PACKAGE !== 'react'` | 3 | 3 | 3 | It checks React's batched `setState` when `setData` and `post` run in the same tick. The Solid form writes a store and reads it synchronously, so nothing is batched. |
+| `form-helper.spec.ts:1124`, `PACKAGE !== 'react'` | 2 | 2 | 2 | It checks component re-renders and a `useEffect` that runs once per change. Solid has neither. |
+| `form-helper.spec.ts:1159`, `PACKAGE !== 'vue3'` | 6 | 6 | 6 | The Vue Options API and `v-model`. |
+| `history-quota.spec.ts:10`, `browserName !== 'webkit'` | 4 | 4 | 0 | WebKit's ~64 MB `history.state` limit. Chromium has no such limit, so the 4 tests run only on WebKit, where they pass. |
+| `links.spec.ts:578`, `:743`, `test.skip(...)` | 2 | 2 | 2 | Upstream disables both back-button-from-another-website tests for every adapter. |
+| `manual-visits.spec.ts:1442`, `PACKAGE !== 'vue3'` | 1 | 1 | 1 | Vue proxies in history state. |
+| `pages.spec.ts:94`, `PACKAGE !== 'react'` | 2 | 2 | 2 | React layout forms: an array of components and a function declaration component. |
+| `plugin.spec.ts:4`, `PACKAGE !== 'vue3'` | 4 | 4 | 4 | Vue's `$page` global helper. |
+| `prefetch.spec.ts:183`, `browserName === 'webkit'` | 1 | 0 | 1 | Upstream skips it on WebKit: "Bug in Playwright + WebKit causing the context menu to stick around". |
+| `prefetch.spec.ts:548`, `test.skip(...)` | 1 | 1 | 1 | Upstream disables the SWR test with two `cacheFor` values for every adapter. |
+| `svelte.spec.ts:5`, `PACKAGE !== 'svelte'` | 1 | 1 | 1 | Svelte's page store. |
+| `use-page.spec.ts:4`, `PACKAGE !== 'vue3' && PACKAGE !== 'svelte'` | 5 | 5 | 5 | Upstream runs these only for Vue and Svelte. React's `usePage` has the same shape as Solid's, and React skips them too. |
+| Total | | 35 | 32 | |
+
+The 11 React-only tests are listed again under "Known coverage gap" above.
+
+In SSR mode, on both browsers, 2 of the 29 tests in `ssr.spec.ts` skip. `ssr.spec.ts:385` and `:396` run only when `SVELTE_ASYNC=true`, which turns on Svelte's async compiler option. They test Svelte's top-level `await` in components.
+
+A test in a serial block (`optimistic.spec.ts`, `optimistic-rollback.spec.ts`) that comes after a failing test in the same block does not run. Playwright's JSON reporter counts it as skipped.
+
+## Remaining failures
+
+None of these is an adapter bug. For each one, the Solid code path matches the React adapter's line for line, or the failure reproduces without adapter code. The triage evidence (scratch scripts and their output) is in the step-4 pull request.
+
+| Test | Browsers | Cause |
+| --- | --- | --- |
+| `form-helper.spec.ts:1238` Reserved Keys | both | Expected failure, see "Expected failure: Reserved Keys" above. Rechecked at the pin: only the vue3 and svelte test apps have `Pages/FormHelper/ReservedKeys`, and only those adapters check for reserved keys (`packages/vue3/src/useForm.ts:26-41`, `packages/svelte/src/useForm.svelte.ts:30-47`). |
+| `links.spec.ts:658` preserve-scroll from a callback | WebKit | Linux WebKit's default font wraps the "Preserve Scroll (Callback)" link onto two lines, and its box starts at x = -7. Before it clicks, Playwright scrolls the link into view, which resets the document's `scrollLeft` from 5 to 0. A copy of the page with no scripts behaves the same. On Chromium the link sits on one line. |
+| `manual-visits.spec.ts:760` untracked scroll regions (visit method) | WebKit | Same cause. The "Reset Scroll" link wraps, and hovering it scrolls the document to (0, 0) and the slot from (10, 15) to (76, 0). A copy of the page with no scripts behaves the same. |
+| `precognition.spec.ts:559` automatic cancel, both variants | WebKit | The spec's WebKit branch expects macOS WebKit's abort text, `cancelled`. Linux WebKit reports `Load request cancelled`, for a plain `XMLHttpRequest.abort()` and for a `fetch` with `AbortController` alike. The cancel itself works: 1 failed request and 1 response with status 422, as the test expects. |
+| `optimistic.spec.ts:124` last server response wins | WebKit, sometimes | A timing race in the test. The fast request answers after 100 ms. When the second click lands later than that, core applies 3, replays the slow update on top (4), then applies the slow answer (5). The test then sees 4 and 5 where it expects 2. It failed in 3 of 15 repeats on WebKit and 0 of 15 on Chromium. |
+| `prefetch.spec.ts:22`, `:59` | WebKit, sometimes | Timing races in the test. In `:22`, the spec does not wait for the `/prefetch/5` mount prefetch before it starts counting requests. Under load, WebKit sends that request up to 39 ms late. In `:59`, a hover that lasts longer than core's 75 ms `hoverDelay` starts a prefetch, and WebKit's hovers lasted 57 to 145 ms. Neither failed in 30 repeats run alone. |
+| `deferred-props-cancellation.spec.ts:103` | Chromium, sometimes | A timing race in the test, with a 600 ms window in the server (`tests/app/server.js:1993`). |
+| `when-visible.spec.ts:4` | Chromium, once under load | A load timeout in slice 3j's regression run. It passed 45 of 45 when run alone, and it passed in every step-4 run. |
 
 ## Results
 
