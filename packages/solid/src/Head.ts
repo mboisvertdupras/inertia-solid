@@ -1,6 +1,16 @@
 import { insert, resolveSSRNode, type JSX } from '@solidjs/web'
 import { escape } from 'es-toolkit/compat'
-import { createEffect, createRoot, createSignal, getOwner, onSettled, runWithOwner, useContext } from 'solid-js'
+import {
+  createEffect,
+  createRoot,
+  createSignal,
+  getOwner,
+  isHydrating,
+  onHydrationEnd,
+  onSettled,
+  runWithOwner,
+  useContext,
+} from 'solid-js'
 import HeadContext from './HeadContext'
 
 export type InertiaHeadProps = {
@@ -97,13 +107,13 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
     provider.update(serializeOnServer(props))
   }
 
-  // The children render into a detached element once Head settles, which can still be inside a hydration pass:
-  // their templates look up keys under Head's path, where the server rendered nothing, and build new elements.
-  // Owner-backed onSettled forbids child owners, so the root is created under Head's owner. The server calls
-  // onSettled too, where it never runs, to take the same hydration id slot as the client.
+  // The children render into a detached element once Head settles. A settle inside a hydration pass waits for the
+  // pass to end, as the server rendered no children under Head's path for their templates to claim. Owner-backed
+  // onSettled forbids child owners, so the root is created under Head's owner. The server calls onSettled too,
+  // where it never runs, to take the same hydration id slot as the client.
   const owner = getOwner()
 
-  onSettled(() =>
+  const mountClient = () =>
     runWithOwner(owner, () =>
       createRoot((dispose) => {
         const container = document.createElement('div')
@@ -130,8 +140,26 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
           dispose()
         }
       }),
-    ),
-  )
+    )
+
+  onSettled(() => {
+    let cleanup: (() => void) | undefined
+    let disposed = false
+    const mount = () => {
+      if (!disposed) cleanup = mountClient()
+    }
+
+    if (isHydrating()) {
+      onHydrationEnd(mount)
+    } else {
+      mount()
+    }
+
+    return () => {
+      disposed = true
+      cleanup?.()
+    }
+  })
 
   return null
 }
