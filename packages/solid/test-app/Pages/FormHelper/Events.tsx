@@ -1,6 +1,6 @@
 import type { CancelToken, Errors, HttpProgressEvent, Page, PendingVisit } from '@inertiajs/core'
 import { useForm, usePage } from '@inertia-solid/solid'
-import { createEffect } from 'solid-js'
+import { createEffect, deep, snapshot } from 'solid-js'
 
 declare global {
   interface Window {
@@ -58,7 +58,7 @@ export default () => {
   )
 
   createEffect(
-    () => form.errors,
+    () => deep(form.errors),
     (value) => {
       pushData('errors', value)
     },
@@ -104,7 +104,22 @@ export default () => {
   }
 
   const errorsSetOnError = () => {
-    form.post('/form-helper/events/errors', callbacks())
+    form.post('/form-helper/events/errors', {
+      ...callbacks({
+        onStart: () => {
+          pushEvent('onStart')
+          pushData('errors', snapshot(form.errors))
+        },
+        onError: () => {
+          pushEvent('onError')
+          pushData('errors', snapshot(form.errors))
+        },
+        onFinish: () => {
+          pushEvent('onFinish')
+          pushData('errors', snapshot(form.errors))
+        },
+      }),
+    })
   }
 
   const onBeforeVisit = () => {
