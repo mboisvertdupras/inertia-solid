@@ -276,11 +276,12 @@ function FormImpl(props: FormProps): JSX.Element {
     }
   })
 
-  const content = createMemo(() => {
+  // Called where the children are inserted, under the provider, so a child sees `useFormContext()`.
+  const renderChildren = () => {
     const children = props.children
 
     return typeof children === 'function' ? untrack(() => children(slot)) : children
-  })
+  }
 
   return (
     <FormContext value={slot}>
@@ -297,7 +298,7 @@ function FormImpl(props: FormProps): JSX.Element {
           submit(event.submitter)
         }}
       >
-        {content()}
+        {renderChildren()}
       </form>
     </FormContext>
   )
