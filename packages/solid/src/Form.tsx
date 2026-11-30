@@ -153,7 +153,7 @@ function FormImpl(props: FormProps): JSX.Element {
       headers: props.headers,
       queryStringArrayFormat: props.queryStringArrayFormat,
       errorBag: props.errorBag,
-      showProgress: props.showProgress,
+      showProgress: props.showProgress ?? true,
       invalidateCacheTags: props.invalidateCacheTags,
       component: resolvedComponent(),
       optimistic: props.optimistic ? (pageProps) => props.optimistic?.(pageProps, data) : undefined,
