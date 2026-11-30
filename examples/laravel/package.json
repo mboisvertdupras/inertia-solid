@@ -1,6 +1,7 @@
 {
   "name": "@inertia-solid/example-laravel",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "vite build && vite build --ssr",
