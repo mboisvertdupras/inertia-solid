@@ -1,6 +1,6 @@
 import { insert, resolveSSRNode, type JSX } from '@solidjs/web'
 import { escape } from 'es-toolkit/compat'
-import { createEffect, createRoot, createSignal, onSettled, useContext } from 'solid-js'
+import { createEffect, createRoot, createSignal, getOwner, onSettled, runWithOwner, useContext } from 'solid-js'
 import HeadContext from './HeadContext'
 
 export type InertiaHeadProps = {
@@ -29,27 +29,44 @@ function serialize(container: Element, title: string | undefined): string[] {
 const flatten = (node: unknown): unknown[] => (Array.isArray(node) ? node.flatMap(flatten) : [node])
 
 const openingTag = /^<([a-z][^\s/>]*)((?:\s+[^\s=>/]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*\/?>/i
+const attribute = /\s+([^\s=>/]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g
 const hydrationMarker = /<!--(?:\$|\/|!\$)-->/g
 
-/** Rewrites an element the server rendered: drops its hydration key, and turns `head-key` into `data-inertia`. */
-function serverTag(html: string): string {
-  const tag = html.replace(hydrationMarker, '')
-  const opening = openingTag.exec(tag)
+/**
+ * Splits markup the server rendered into its top-level elements, a void tag or `<tag …>…</tag>` as head content is
+ * flat. Each one loses its hydration key, and its `head-key` becomes `data-inertia`.
+ */
+function serverTags(html: string): string[] {
+  const tags: string[] = []
+  let rest = html.replace(hydrationMarker, '').trim()
 
-  if (!opening) {
-    return tag
-  }
+  while (rest) {
+    const opening = openingTag.exec(rest)
 
-  let headKey = ''
-  const attributes = opening[2]!.replace(/\s+(_hk|head-key)(?:=(?:"([^"]*)"|'([^']*)'|[^\s>]+))?/g, (_match: string, name: string, double?: string, single?: string) => {
-    if (name === 'head-key') {
-      headKey = double ?? single ?? ''
+    if (!opening) {
+      tags.push(rest)
+      break
     }
 
-    return ''
-  })
+    const closing = `</${opening[1]}>`
+    const end = rest.indexOf(closing, opening[0].length)
+    const length = end === -1 ? opening[0].length : end + closing.length
+    let headKey = ''
+    let attributes = ''
 
-  return `<${opening[1]}${attributes} data-inertia="${headKey}">${tag.slice(opening[0].length)}`
+    for (const [whole, name, double, single, bare] of opening[2]!.matchAll(attribute)) {
+      if (name === 'head-key') {
+        headKey = double ?? single ?? bare ?? ''
+      } else if (name !== '_hk') {
+        attributes += whole
+      }
+    }
+
+    tags.push(`<${opening[1]}${attributes} data-inertia="${headKey}">${rest.slice(opening[0].length, length)}`)
+    rest = rest.slice(length).trimStart()
+  }
+
+  return tags
 }
 
 /** The server cannot read a DOM, so it resolves the children to markup and the title to a tag. */
@@ -64,7 +81,7 @@ function serializeOnServer(props: InertiaHeadProps): string[] {
     },
     { id: 'inertia-head' },
   )
-  const elements = markup.filter(Boolean).map(serverTag)
+  const elements = markup.flatMap(serverTags)
 
   if (props.title && !elements.some((tag) => tag.startsWith('<title'))) {
     elements.push(titleTag(props.title))
@@ -80,34 +97,40 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
     provider.update(serializeOnServer(props))
   }
 
-  // Children are built after hydration, so they claim nothing from the server markup. The server calls
+  // The children render into a detached element once Head settles, which can still be inside a hydration pass:
+  // their templates look up keys under Head's path, where the server rendered nothing, and build new elements.
+  // Owner-backed onSettled forbids child owners, so the root is created under Head's owner. The server calls
   // onSettled too, where it never runs, to take the same hydration id slot as the client.
+  const owner = getOwner()
+
   onSettled(() =>
-    createRoot((dispose) => {
-      const container = document.createElement('div')
-      const [revision, setRevision] = createSignal(0)
+    runWithOwner(owner, () =>
+      createRoot((dispose) => {
+        const container = document.createElement('div')
+        const [revision, setRevision] = createSignal(0)
 
-      insert(container, () => props.children)
+        insert(container, () => props.children)
 
-      const observer = new MutationObserver(() => setRevision((value) => value + 1))
-      observer.observe(container, { childList: true, attributes: true, characterData: true, subtree: true })
+        const observer = new MutationObserver(() => setRevision((value) => value + 1))
+        observer.observe(container, { childList: true, attributes: true, characterData: true, subtree: true })
 
-      createEffect(
-        () => {
-          revision()
-          return serialize(container, props.title)
-        },
-        (elements) => {
-          provider.update(elements)
-        },
-      )
+        createEffect(
+          () => {
+            revision()
+            return serialize(container, props.title)
+          },
+          (elements) => {
+            provider.update(elements)
+          },
+        )
 
-      return () => {
-        observer.disconnect()
-        provider.disconnect()
-        dispose()
-      }
-    }),
+        return () => {
+          observer.disconnect()
+          provider.disconnect()
+          dispose()
+        }
+      }),
+    ),
   )
 
   return null
