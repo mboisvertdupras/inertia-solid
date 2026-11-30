@@ -18,7 +18,7 @@ export interface DeferredProps {
   data: string | string[]
 }
 
-type DeferredState = 'children' | 'rescue' | 'fallback'
+type DeferredState = 'children' | 'rescued' | 'fallback'
 
 /**
  * Renders `fallback` until every prop in `data` is defined, then its children. A prop the server could not resolve
@@ -30,7 +30,7 @@ export default function Deferred(props: DeferredProps): JSX.Element {
       throw new Error('`<Deferred>` requires a `data` prop to be a string or array of strings')
     }
 
-    if (!props.fallback) {
+    if (!('fallback' in props)) {
       throw new Error('`<Deferred>` requires a `fallback` prop')
     }
   })
@@ -47,44 +47,42 @@ export default function Deferred(props: DeferredProps): JSX.Element {
       return 'children'
     }
 
-    return rescued && props.rescue ? 'rescue' : 'fallback'
+    return rescued ? 'rescued' : 'fallback'
   })
 
-  if (typeof window !== 'undefined') {
-    onSettled(() => {
-      const removeStartListener = router.on('start', (event) => {
-        const visit = event.detail.visit
+  onSettled(() => {
+    const removeStartListener = router.on('start', (event) => {
+      const visit = event.detail.visit
 
-        if (
-          visit.preserveState === true &&
-          isSameUrlWithoutQueryOrHash(visit.url, window.location) &&
-          partialReloadRequestsSomeProps(visit, keys())
-        ) {
-          setActiveReloads((reloads) => new Set(reloads).add(visit))
-        }
-      })
-
-      const removeFinishListener = router.on('finish', (event) => {
-        const visit = event.detail.visit
-
-        setActiveReloads((reloads) => {
-          if (!reloads.has(visit)) {
-            return reloads
-          }
-
-          const remaining = new Set(reloads)
-          remaining.delete(visit)
-
-          return remaining
-        })
-      })
-
-      return () => {
-        removeStartListener()
-        removeFinishListener()
+      if (
+        visit.preserveState === true &&
+        isSameUrlWithoutQueryOrHash(visit.url, window.location) &&
+        partialReloadRequestsSomeProps(visit, keys())
+      ) {
+        setActiveReloads((reloads) => new Set(reloads).add(visit))
       }
     })
-  }
+
+    const removeFinishListener = router.on('finish', (event) => {
+      const visit = event.detail.visit
+
+      setActiveReloads((reloads) => {
+        if (!reloads.has(visit)) {
+          return reloads
+        }
+
+        const remaining = new Set(reloads)
+        remaining.delete(visit)
+
+        return remaining
+      })
+    })
+
+    return () => {
+      removeStartListener()
+      removeFinishListener()
+    }
+  })
 
   const slot: DeferredSlotProps = {
     get reloading() {
@@ -92,13 +90,24 @@ export default function Deferred(props: DeferredProps): JSX.Element {
     },
   }
 
-  const render = (content: Slot<JSX.Element> | undefined) =>
-    typeof content === 'function' ? untrack(() => content(slot)) : content
+  const render = (content: Slot<JSX.Element> | undefined) => {
+    if (typeof content !== 'function') {
+      return content
+    }
+
+    return content.length > 0 ? untrack(() => content(slot)) : (content as unknown as JSX.Element)
+  }
+
+  const renderRescued = () => {
+    const rescue = props.rescue
+
+    return rescue ? render(rescue) : render(props.fallback)
+  }
 
   return (
     <Switch>
       <Match when={state() === 'children'}>{render(props.children)}</Match>
-      <Match when={state() === 'rescue'}>{render(props.rescue)}</Match>
+      <Match when={state() === 'rescued'}>{renderRescued()}</Match>
       <Match when={state() === 'fallback'}>{render(props.fallback)}</Match>
     </Switch>
   )
