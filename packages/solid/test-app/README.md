@@ -4,9 +4,10 @@ Page-for-page port of Inertia's React test app (`packages/react/test-app` at v3.
 against `@inertia-solid/solid`. The Playwright specs in `tests/` drive it, so the rendered DOM, class names, ids,
 `data-testid`s, text and `window.*` hooks must match the React page exactly. Only the code that produces them changes.
 
-The adapter is partly built. Live: `createInertiaApp` (browser only), `App`, `usePage`, `setLayoutProps`,
-`resetLayoutProps`, `Link`, `Head`, `useForm`, `Form`, `useFormContext` and the core re-exports (`router`, `config`, `http`,
-`progress`, `socketId` and the `/server` default). Every other Solid export throws `not implemented`, and server
+The adapter is partly built. Live: `createInertiaApp` (browser only), `App`, `usePage`, `useProp`, `setLayoutProps`,
+`resetLayoutProps`, `Link`, `Head`, `useForm`, `Form`, `useFormContext`, `Deferred`, `usePoll`, `usePrefetch`,
+`WhenVisible`, `InfiniteScroll` and the core re-exports (`router`, `config`, `http`, `progress`, `socketId` and the
+`/server` default). Every other Solid export throws `not implemented`, and server
 rendering throws until slice 3i. A port is done when `pnpm typecheck`, `pnpm lint` and `pnpm build` pass and it reads
 like the React page.
 
