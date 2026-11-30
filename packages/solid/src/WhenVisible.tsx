@@ -33,7 +33,9 @@ export default function WhenVisible(props: WhenVisibleProps): JSX.Element {
   )
   const [fetching, setFetching] = createSignal(false)
   let inFlight = false
-  let wrapper: HTMLElement | undefined
+  // A signal, so that a changed `as`, which makes `dynamic()` build a new element, moves the observer to it. The ref
+  // callback runs while the component renders, which is an owned scope.
+  const [wrapper, setWrapper] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true })
 
   const reloadParams = (): ReloadOptions => ({
     preserveErrors: true,
@@ -42,9 +44,9 @@ export default function WhenVisible(props: WhenVisibleProps): JSX.Element {
   })
 
   createEffect(
-    () => [props.always ?? false, loaded(), props.buffer] as const,
-    ([always, isLoaded, buffer]) => {
-      if (!wrapper || (isLoaded && !always)) {
+    () => [wrapper(), props.always ?? false, loaded(), props.buffer] as const,
+    ([element, always, isLoaded, buffer]) => {
+      if (!element || (isLoaded && !always)) {
         return
       }
 
@@ -77,7 +79,7 @@ export default function WhenVisible(props: WhenVisibleProps): JSX.Element {
         { rootMargin: `${buffer || 0}px` },
       )
 
-      observer.observe(wrapper)
+      observer.observe(element)
 
       return () => observer.disconnect()
     },
@@ -93,7 +95,7 @@ export default function WhenVisible(props: WhenVisibleProps): JSX.Element {
 
   return (
     <Show when={props.always || !loaded()} fallback={renderSlot(props.children, slot)}>
-      <Wrapper ref={(element: HTMLElement) => (wrapper = element)}>
+      <Wrapper ref={(element: HTMLElement) => setWrapper(element)}>
         <Show when={loaded()} fallback={renderSlot(props.fallback, slot)}>
           {renderSlot(props.children, slot)}
         </Show>

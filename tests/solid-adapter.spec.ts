@@ -41,3 +41,13 @@ test('every swap without preserveState re-creates the page, even two in the same
   await expect(page.locator('#step')).toHaveText('2')
   await expect(page.locator('#mount')).toHaveText('3')
 })
+
+test('WhenVisible observes the new wrapper element after its `as` changes', async ({ page }) => {
+  await page.goto('/solid-adapter/when-visible-as')
+  await page.getByRole('button', { name: 'Use section' }).click()
+  await expect(page.locator('section')).toHaveText('Loading content...')
+
+  await page.locator('section').scrollIntoViewIfNeeded()
+
+  await expect(page.locator('#loaded')).toHaveText('Content loaded')
+})

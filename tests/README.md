@@ -68,6 +68,7 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | --- | --- |
 | Arrow function layouts | A bare arrow layout logs an `[Inertia]` warning and the page renders without it. `[ArrowLayout]` renders the layout. This covers the Solid side of the React-only `default-layout.spec.ts:40`. |
 | Same-millisecond swaps | Two `router.push` calls without `preserveState` re-create the page twice. The test fixes `Date.now()` with `page.clock.setFixedTime`, so both swaps see the same time. |
+| WhenVisible `as` change | After `as` switches the wrapper from `div` to `section`, scrolling the new element into view loads the children. |
 
 ### Excluded
 
