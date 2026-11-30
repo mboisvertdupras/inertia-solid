@@ -20,7 +20,7 @@ import type { ResolvedComponent } from './types'
 export interface InertiaAppProps<SharedProps extends PageProps = PageProps> {
   initialPage: Page<SharedProps>
   initialComponent: ResolvedComponent
-  resolveComponent?: (name: string, page?: Page) => ResolvedComponent | Promise<ResolvedComponent>
+  resolveComponent: (name: string, page?: Page) => ResolvedComponent | Promise<ResolvedComponent>
   titleCallback?: HeadManagerTitleCallback
   onHeadUpdate?: HeadManagerOnUpdateCallback
   defaultLayout?: (name: string, page: Page) => unknown
@@ -76,7 +76,7 @@ export default function App<SharedProps extends PageProps = PageProps>(props: In
   if (!isServer) {
     router.init<ResolvedComponent>({
       initialPage: props.initialPage,
-      resolveComponent: props.resolveComponent!,
+      resolveComponent: props.resolveComponent,
       swapComponent: async ({ component, page: nextPage, preserveState }) => {
         if (!preserveState) {
           resetLayoutProps()
