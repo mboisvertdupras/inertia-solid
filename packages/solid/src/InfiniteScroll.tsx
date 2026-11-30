@@ -9,7 +9,7 @@ import {
   type UseInfiniteScrollProps,
 } from '@inertiajs/core'
 import { dynamic, type JSX } from '@solidjs/web'
-import { createEffect, createMemo, createSignal, createStore, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createStore, flush, omit, onSettled, Show } from 'solid-js'
 import { renderSlot, type Slot } from './slot'
 import usePage from './usePage'
 
@@ -65,18 +65,20 @@ const scrollToBottom = (scrollableParent: HTMLElement | null) => {
  */
 export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element {
   const page = usePage()
-  const initial = untrack(() => {
-    const scrollProp = page.scrollProps?.[props.data]
-
-    return { previous: !!scrollProp?.previousPage, next: !!scrollProp?.nextPage }
-  })
-  const [state, setState] = createStore({
-    previous: { loading: false, hasMore: initial.previous },
-    next: { loading: false, hasMore: initial.next },
-    requestCount: 0,
-  })
-
   let instance: UseInfiniteScrollProps | undefined
+  // Seeded from the scroll props until an instance exists, then from its data manager, as React's useState seed and
+  // sync are. A re-derive drafts the current store, so `loading` and `requestCount` keep their values.
+  const [state, setState] = createStore(
+    (draft) => {
+      const scrollProp = page.scrollProps?.[props.data]
+      const dataManager = instance?.dataManager
+
+      draft.previous.hasMore = dataManager ? dataManager.hasPrevious() : !!scrollProp?.previousPage
+      draft.next.hasMore = dataManager ? dataManager.hasNext() : !!scrollProp?.nextPage
+    },
+    { previous: { loading: false, hasMore: false }, next: { loading: false, hasMore: false }, requestCount: 0 },
+  )
+
   // The items element is a signal so that a changed `as`, which makes `dynamic()` build a new element, re-creates the
   // scroll instance. The ref callback runs while the component renders, which is an owned scope.
   const [itemsRef, setItemsRef] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true })
