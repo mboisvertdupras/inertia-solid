@@ -147,10 +147,19 @@ None of these is an adapter bug. For each one, the Solid code path matches the R
 | `prefetch.spec.ts:22`, `:59` | WebKit, sometimes | Timing races in the test. In `:22`, the spec does not wait for the `/prefetch/5` mount prefetch before it starts counting requests. Under load, WebKit sends that request up to 39 ms late. In `:59`, a hover that lasts longer than core's 75 ms `hoverDelay` starts a prefetch, and WebKit's hovers lasted 57 to 145 ms. Neither failed in 30 repeats run alone. Both failed in the base WebKit run and passed in the final one. |
 | `deferred-props.spec.ts:453` refetch after navigating back | WebKit, under load | A timing race in the test. It expects the "Loading fast prop..." fallback after the page loads, but the server answers the fast prop after 100 ms (`tests/app/server.js:3309`). Replayed from a script, it failed 26 of 120 times on WebKit with 8 busy CPU loops and 2 parallel browsers, and 0 of 210 times on either browser with up to 6 busy loops, so it needs heavy load. The suite failure took 6.6 s, the same as the replayed failures. In each failure the fallback rendered and was replaced before Playwright checked. |
 | `infinite-scroll.spec.ts:1263` reverse-mode DOM order | WebKit, under load | A timing race in the test. After the page-3 prepend, core restores the scroll position in a `requestAnimationFrame`. When WebKit's frames are delayed, that restore lands after the test's scroll to the bottom and moves it back, so the end trigger never shows and page 1 is never requested. Replayed from a script, it failed 6 of 90 times on WebKit under CPU load and 0 of 90 times on Chromium and 0 of 30 times on idle WebKit. Solid commits the swap synchronously, as React does with `flushSync`. |
-| `deferred-props-cancellation.spec.ts:103` | Chromium, sometimes | A timing race in the test, with a 600 ms window in the server (`tests/app/server.js:1993`). |
+| `deferred-props-cancellation.spec.ts:103` | Chromium | A deterministic failure that upstream React shares, not caused by the adapter. An independent run on an idle Mac (macOS, Playwright 1.65.1) failed it 10 of 10 times on idle Chromium for Solid, and upstream React fails it the same way. On this Linux box it failed only sometimes (1 of 48 replays), so the step-4 triage took it for a timing race. |
 | `when-visible.spec.ts:4` | Chromium, once under load | A load timeout in slice 3j's regression run. It passed 45 of 45 when run alone, and it passed in every step-4 run (client Chromium and WebKit). |
 
+### macOS
+
+An independent run on an idle Mac (macOS, Playwright 1.65.1) ran the suite for Solid and for upstream React and Vue. It found two more problems. Neither is an adapter fault.
+
+- Twelve tests that use the QUERY method fail on macOS WebKit with "bad URL", for Solid, React and Vue alike. This is a browser-version issue of Playwright 1.65.1's WebKit on macOS. The run did not name the twelve, so they cannot be pinned exactly. `playwright test --list` finds 14 tests with QUERY in the title: `form-helper.spec.ts:23`, `links.spec.ts:84`, `:152`, `:1072`, `manual-visits.spec.ts:391`, `:467`, `precognition.spec.ts:61` (Form Component and Form Helper), `prefetch.spec.ts:309`, `query-visits.spec.ts:4`, `:39`, `:66`, `:83` and `use-http.spec.ts:219`. `links.spec.ts:1072` only checks that a button renders and sends no QUERY request. The twelve are among the other 13.
+- `infinite-scroll.spec.ts:649` is flaky on Chromium, for Solid and for upstream React.
+
 ## Results
+
+Counts at the head of the post-close fixes: PLACEHOLDER, filled in by the final runs. Client mode now also runs `tests/solid-adapter.spec.ts` (see "Adapter-own tests").
 
 The final step-4 runs were recorded at commit `513253ed99a60edf38d1e01a8f34e118a220ba0f` on 2026-11-30, one run per mode and browser, run one after another with `--workers=2` because a marketing-os job was running on the box. They used `@playwright/test` 1.65.1 with Chromium headless shell 1255 and WebKit 2388.
 
@@ -163,7 +172,7 @@ The final step-4 runs were recorded at commit `513253ed99a60edf38d1e01a8f34e118a
 
 Start times are America/Toronto. The client runs took 9.3 and 15.5 minutes, and the SSR runs about 15 seconds each. Client mode has 1200 tests in 63 spec files, because the config leaves out `ssr.spec.ts` outside SSR mode. SSR mode runs `ssr.spec.ts` only.
 
-Failures, each explained under "Remaining failures" above:
+Failures, each explained under "Remaining failures" above. The exception is `form-helper.spec.ts:1238` (Reserved Keys), which failed because the adapter had no reserved-key check then. It passes since that check was added.
 
 - Client Chromium: `form-helper.spec.ts:1238`, `deferred-props-cancellation.spec.ts:103`.
 - Client WebKit: `form-helper.spec.ts:1238`, `links.spec.ts:658`, `manual-visits.spec.ts:760`, `precognition.spec.ts:559` (Form Component and Form Helper), `deferred-props.spec.ts:453`, `infinite-scroll.spec.ts:1263`.
