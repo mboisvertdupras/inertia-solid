@@ -6,9 +6,8 @@ against `@inertia-solid/solid`. The Playwright specs in `tests/` drive it, so th
 
 The adapter is partly built. Live: `createInertiaApp` (browser only), `App`, `usePage`, `useProp`, `setLayoutProps`,
 `resetLayoutProps`, `Link`, `Head`, `useForm`, `Form`, `useFormContext`, `Deferred`, `usePoll`, `usePrefetch`,
-`WhenVisible`, `InfiniteScroll` and the core re-exports (`router`, `config`, `http`, `progress`, `socketId` and the
-`/server` default). Every other Solid export throws `not implemented`, and server
-rendering throws until slice 3i. A port is done when `pnpm typecheck`, `pnpm lint` and `pnpm build` pass and it reads
+`WhenVisible`, `WhenMounted`, `useRemember`, `useHttp`, `echo` (`/echo`, `resolve` required), server rendering (`/server`)
+and the core re-exports (`router`, `config`, `http`, `progress`, `socketId`). A port is done when `pnpm typecheck`, `pnpm lint` and `pnpm build` pass and it reads
 like the React page.
 
 ```sh

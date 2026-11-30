@@ -136,13 +136,13 @@ Both passing tests pass vacuously. They are the two cases of the parameterized t
 
 ### SSR mode
 
-Command, tried once at the same commit:
+Command (equivalent to `pnpm test:ssr`):
 
 ```sh
 PACKAGE=solid SSR=true npx playwright test --project=chromium --workers=2
 ```
 
-No tests ran. The `webServer` step fails because `node packages/solid/test-app/dist/ssr-auto.js` exits with status 1 and `Error: not implemented: createInertiaApp`. The ssr-auto entry calls the stub `createInertiaApp` when the module loads. This is expected with an empty adapter. SSR mode starts once the server side of `createInertiaApp` is implemented.
+The SSR config matches `ssr.spec.ts` only, so this run is that one file. It has 29 tests. At b7771ee (slice 3i) 27 pass, none fail and 2 skip. The 2 skips are the upstream guard that runs a test only when `SVELTE_ASYNC` is set (`ssr.spec.ts:385` and `:396`). At the empty-adapter commit no test ran, because the `webServer` step failed on `Error: not implemented: createInertiaApp`.
 
 ## Re-sync to a newer Inertia commit
 
