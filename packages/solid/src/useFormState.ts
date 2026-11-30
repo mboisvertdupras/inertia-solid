@@ -75,7 +75,7 @@ export default function useFormState<TForm extends object>(options: UseFormState
   let withAllErrors: boolean | null = null
   let excludeKeys: string[] = []
 
-  const [data, setStoreData] = createFormStore(restore<TForm>(rememberKey, 'data') ?? cloneDeep(initialData))
+  const [data, setStoreData] = createFormStore(restore<TForm>(rememberKey, 'data') ?? initialData)
   const [errors, setStoreErrors] = createFormStore(
     restore<FormDataErrors<TForm>>(rememberKey, 'errors') ?? ({} as FormDataErrors<TForm>),
   )
@@ -113,13 +113,13 @@ export default function useFormState<TForm extends object>(options: UseFormState
   }
 
   // `snapshot` sees writes that are still pending, so a read after a write in the same tick is current.
-  // It shares unchanged subtrees with the store, so callers copy before they change anything.
-  const latestData = (): TForm => snapshot(data)
-  const latestDefaults = (): TForm => snapshot(defaults)
-  const latestErrors = (): FormDataErrors<TForm> => snapshot(errors)
+  // It shares unchanged subtrees with the store, so the copy lets callers, `transform` included, change the result.
+  const latestData = (): TForm => cloneDeep(snapshot(data))
+  const latestDefaults = (): TForm => cloneDeep(snapshot(defaults))
+  const latestErrors = (): FormDataErrors<TForm> => cloneDeep(snapshot(errors))
 
   const commitData = (next: TForm) => setStoreData(() => next)
-  const commitDefaults = (next: TForm) => setStoreDefaults(() => cloneDeep(next))
+  const commitDefaults = (next: TForm) => setStoreDefaults(() => next)
 
   const setData = (keyOrData: FormDataKeys<TForm> | ((previous: TForm) => TForm) | Partial<TForm>, value?: unknown) => {
     if (typeof keyOrData === 'string') {
@@ -143,19 +143,19 @@ export default function useFormState<TForm extends object>(options: UseFormState
     let next: TForm
 
     if (typeof fieldOrFields === 'undefined') {
-      next = cloneDeep(latestData())
+      next = latestData()
     } else if (typeof fieldOrFields === 'string') {
-      next = set(cloneDeep(latestDefaults()), fieldOrFields, value)
+      next = set(latestDefaults(), fieldOrFields, value)
     } else {
-      next = Object.assign(cloneDeep(latestDefaults()), fieldOrFields)
+      next = Object.assign(latestDefaults(), fieldOrFields)
     }
 
+    validator?.defaults(cloneDeep(next) as Record<string, unknown>)
     commitDefaults(next)
-    validator?.defaults(next as Record<string, unknown>)
   }
 
   const reset = (...fields: string[]) => {
-    const resolved = cloneDeep(isDataFunction ? resolveData() : latestDefaults())
+    const resolved = isDataFunction ? cloneDeep(resolveData()) : latestDefaults()
 
     if (fields.length === 0) {
       if (isDataFunction) {
@@ -271,7 +271,7 @@ export default function useFormState<TForm extends object>(options: UseFormState
 
           return client[method](url, transformCallback(latestData()) as Record<string, unknown>)
         },
-        cloneDeep(latestDefaults() as Record<string, unknown>),
+        latestDefaults() as Record<string, unknown>,
       )
 
       validator = created

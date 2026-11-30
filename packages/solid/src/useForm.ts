@@ -12,7 +12,6 @@ import {
   type UseFormSubmitOptions,
   type VisitOptions,
 } from '@inertiajs/core'
-import { cloneDeep } from 'es-toolkit'
 import type { FormHelper, PrecognitiveArguments, Precognition } from './formHelper'
 import useFormState from './useFormState'
 
@@ -84,7 +83,7 @@ export default function useForm<TForm extends FormDataType<TForm>>(
         const result = options.onSuccess ? await options.onSuccess(page) : null
 
         if (state.isMounted() && !state.defaultsCalledInOnSuccess) {
-          state.commitDefaults(cloneDeep(state.latestData()))
+          state.commitDefaults(state.latestData())
         }
 
         return result
