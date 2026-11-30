@@ -7,6 +7,7 @@ export interface UseHttp<TForm extends object, TResponse = unknown>
   extends FormHelper<TForm, UseHttpSubmitOptions<TResponse, TForm>, Promise<TResponse>> {
   readonly response: TResponse | null
   optimistic(callback: (current: TForm) => Partial<TForm>): this
+  withAllErrors(): this
 }
 
 export default function useHttp<TForm extends FormDataType<TForm>, TResponse = unknown>(

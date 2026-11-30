@@ -15,7 +15,15 @@ export { default as Link } from './Link'
 export type { InertiaLinkProps } from './Link'
 export type { LayoutCallback, LayoutResolver, RenderFunction, RenderNode, ResolvedComponent } from './types'
 export { default as useForm } from './useForm'
-export type { InertiaFormProps } from './useForm'
+export type {
+  InertiaForm,
+  InertiaFormProps,
+  InertiaPrecognitiveFormProps,
+  SetDataAction,
+  SetDataByKeyValuePair,
+  SetDataByMethod,
+  SetDataByObject,
+} from './useForm'
 export { default as useHttp } from './useHttp'
 export type { UseHttp } from './useHttp'
 export { default as usePage } from './usePage'
