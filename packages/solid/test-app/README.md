@@ -83,7 +83,7 @@ compute. Never destructure: `const { start, polling } = usePoll(...)` freezes `p
 | `<Deferred>`, `<WhenVisible>`    | children are JSX or a render function: `{(slot) => ...}`; `fallback` is JSX or a function              |
 | `<InfiniteScroll>`               | `startElement` / `endElement` / `itemsElement` take a selector or a getter: `() => headerEl`            |
 | `<Link as="button">`             | `as` is a tag name or a component                                                                      |
-| `createInertiaApp({ withApp })`  | `withApp(app, { page })`: `app` is a thunk. Render `<Ctx value={v}>{app()}</Ctx>`, not `{app}`.        |
+| `createInertiaApp({ withApp })`  | `withApp(app, { page })`: `app` is a thunk. Render `<Ctx value={v}>{app()}</Ctx>`, not `{app}`. Hydration ids are positional, so a server `withApp` needs the same wrapper on the client (`app.tsx` does it for `/ssr-auto/`). |
 
 Typing a page: `export default (props: { users: User[] }) => ...`. Do not type it `Component<...>` unless it needs `layout`.
 
