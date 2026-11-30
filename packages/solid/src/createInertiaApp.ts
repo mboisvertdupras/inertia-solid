@@ -1,4 +1,5 @@
 import {
+  buildSSRBody,
   config,
   configureLive,
   type CreateInertiaAppOptions,
@@ -14,7 +15,7 @@ import {
   setupProgress,
   type SharedPageProps,
 } from '@inertiajs/core'
-import { hydrate, render as renderToDom, type JSX } from '@solidjs/web'
+import { generateHydrationScript, hydrate, render as renderToDom, type JSX } from '@solidjs/web'
 import { createComponent, type Component } from 'solid-js'
 import App, { type InertiaAppProps } from './App'
 import type { ResolvedComponent } from './types'
@@ -48,10 +49,6 @@ type BrowserOptions<S extends PageProps> = CreateInertiaAppOptions<Resolve<S>, S
   render?: undefined
   withApp?: (app: () => JSX.Element, context: { ssr: boolean; page: Page<S> }) => JSX.Element
 } & LiveAppOption
-
-const serverRenderingIsNotImplemented = (): never => {
-  throw new Error('not implemented: server rendering (slice 3i)')
-}
 
 export default function createInertiaApp<S extends PageProps = Shared>(
   options: ServerOptions<S>,
@@ -96,13 +93,42 @@ export default async function createInertiaApp<S extends PageProps = Shared>({
     exposeInterceptors()
   }
 
-  if (typeof window === 'undefined') {
-    // The Vite plugin's SSR transform calls createInertiaApp without a page and renders later
-    return !page && !render ? async () => serverRenderingIsNotImplemented() : serverRenderingIsNotImplemented()
-  }
+  const isServer = typeof window === 'undefined'
 
   const resolveComponent = (name: string, page?: Page) =>
     Promise.resolve(resolve!(name, page as Page<S> | undefined)).then((module) => (typeof module === 'function' ? module : module.default))
+
+  /** Renders `page` to `{ head, body }`. `renderApp` is the caller's `render`: it gets a thunk, so Solid builds the tree inside its root. */
+  const renderOnServer = async (page: Page<S>, renderApp: Render): Promise<InertiaAppSSRResponse> => {
+    let head: string[] = []
+
+    const props: InertiaAppProps<S> = {
+      initialPage: page,
+      initialComponent: await resolveComponent(page.component, page),
+      resolveComponent,
+      titleCallback: title,
+      onHeadUpdate: (elements) => (head = elements),
+      defaultLayout: layout,
+      serverHead,
+    }
+
+    const app = () => createComponent(App, props)
+    const html = await renderApp(() =>
+      setup
+        ? (setup as (options: Setup<S, null>) => JSX.Element)({ el: null, App, props })
+        : withApp
+          ? withApp(app, { ssr: true, page })
+          : app(),
+    )
+
+    // `hydrate` needs Solid's bootstrap (`_$HY`) in the document before the app script runs
+    return { head: [generateHydrationScript({ nonce }), ...head], body: buildSSRBody(id, page, html) }
+  }
+
+  if (isServer) {
+    // The Vite plugin's SSR transform calls createInertiaApp without a page and renders later
+    return !page && !render ? renderOnServer : renderOnServer(page!, render!)
+  }
 
   const initialPage = page ?? getInitialPageFromDOM<Page<S>>(id)!
 
