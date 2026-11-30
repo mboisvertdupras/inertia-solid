@@ -6,7 +6,6 @@ import {
   createSignal,
   getOwner,
   isHydrating,
-  onHydrationEnd,
   onSettled,
   runWithOwner,
   useContext,
@@ -107,8 +106,10 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
     provider.update(serializeOnServer(props))
   }
 
-  // The children render into a detached element once Head settles. A settle inside a hydration pass waits for the
-  // pass to end, as the server rendered no children under Head's path for their templates to claim. Owner-backed
+  // The children render into a detached element once Head settles. A settle inside the root hydration pass mounts
+  // in a microtask, after hydrate() returns, as the server rendered no children under Head's path for their
+  // templates to claim. Waiting for the whole hydration phase would let core's head manager remove the server's
+  // head tags while Loading boundaries resolve. Owner-backed
   // onSettled forbids child owners, so the root is created under Head's owner. The server calls onSettled too,
   // where it never runs, to take the same hydration id slot as the client.
   const owner = getOwner()
@@ -150,7 +151,7 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
     }
 
     if (isHydrating()) {
-      onHydrationEnd(mount)
+      queueMicrotask(mount)
     } else {
       mount()
     }
