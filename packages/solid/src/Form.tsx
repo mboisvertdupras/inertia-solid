@@ -17,7 +17,8 @@ import {
 import type { JSX } from '@solidjs/web'
 import { isEqual } from 'es-toolkit'
 import type { NamedInputEvent, ValidationConfig } from 'laravel-precognition'
-import { createContext, createEffect, createMemo, createSignal, omit, onSettled, untrack, useContext } from 'solid-js'
+import { createContext, createEffect, createMemo, createSignal, omit, onSettled, useContext } from 'solid-js'
+import { renderSlot } from './slot'
 import useForm, { type InertiaPrecognitiveFormProps } from './useForm'
 
 export type FormProps<TForm extends object = Record<string, FormDataConvertible>> = FormComponentProps<TForm> &
@@ -277,11 +278,7 @@ function FormImpl(props: FormProps): JSX.Element {
   })
 
   // Called where the children are inserted, under the provider, so a child sees `useFormContext()`.
-  const renderChildren = () => {
-    const children = props.children
-
-    return typeof children === 'function' ? untrack(() => children(slot)) : children
-  }
+  const renderChildren = () => renderSlot(props.children, slot)
 
   return (
     <FormContext value={slot}>
