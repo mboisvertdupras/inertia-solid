@@ -9,7 +9,7 @@ import {
   type UseInfiniteScrollProps,
 } from '@inertiajs/core'
 import { dynamic, type JSX } from '@solidjs/web'
-import { createEffect, createMemo, createStore, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createStore, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import { renderSlot, type Slot } from './slot'
 import usePage from './usePage'
 
@@ -65,15 +65,23 @@ const scrollToBottom = (scrollableParent: HTMLElement | null) => {
  */
 export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element {
   const page = usePage()
-  const scrollProp = untrack(() => page.scrollProps?.[props.data])
+  const initial = untrack(() => {
+    const scrollProp = page.scrollProps?.[props.data]
+
+    return { previous: !!scrollProp?.previousPage, next: !!scrollProp?.nextPage }
+  })
   const [state, setState] = createStore({
-    previous: { loading: false, hasMore: !!scrollProp?.previousPage },
-    next: { loading: false, hasMore: !!scrollProp?.nextPage },
+    previous: { loading: false, hasMore: initial.previous },
+    next: { loading: false, hasMore: initial.next },
     requestCount: 0,
   })
 
   let instance: UseInfiniteScrollProps | undefined
-  let itemsElement: HTMLElement | undefined
+  // The items element is a signal so that a changed `as`, which makes `dynamic()` build a new element, re-creates the
+  // scroll instance. The ref callback runs while the component renders, which is an owned scope.
+  const [itemsRef, setItemsRef] = createSignal<HTMLElement | undefined>(undefined, { ownedWrite: true })
+  // Counts the instances created, so the effect that enables the triggers runs again for each one.
+  const [generation, setGeneration] = createSignal(0, { ownedWrite: true })
   const triggerElements: Partial<Record<Side, HTMLElement>> = {}
 
   const customElement = (side: Side) => (side === 'previous' ? props.startElement : props.endElement)
@@ -109,16 +117,23 @@ export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element 
   }
 
   createEffect(
-    () => [props.data, props.startElement, props.endElement, props.itemsElement] as const,
-    () => {
-      const items = resolveElement(props.itemsElement, itemsElement)
+    () => ({
+      data: props.data,
+      fromRef: itemsRef(),
+      itemsElement: props.itemsElement,
+      startElement: props.startElement,
+      endElement: props.endElement,
+      ref: props.ref,
+    }),
+    ({ fromRef, itemsElement, startElement, endElement, ref }) => {
+      const items = resolveElement(itemsElement, fromRef)
 
       if (!items) {
         return
       }
 
-      const start = resolveElement(props.startElement, triggerElements.previous)
-      const end = resolveElement(props.endElement, triggerElements.next)
+      const start = resolveElement(startElement, triggerElements.previous)
+      const end = resolveElement(endElement, triggerElements.next)
       const scrollableParent = getScrollableParent(items)
 
       const scroll = useInfiniteScroll({
@@ -148,12 +163,10 @@ export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element 
       scroll.elementManager.setupObservers()
       scroll.elementManager.processServerLoadedElements(scroll.dataManager.getLastLoadedPage())
 
-      if (autoLoad()) {
-        scroll.elementManager.enableTriggers()
-      }
+      setGeneration((count) => count + 1)
 
       const { fetchNext, fetchPrevious, hasPrevious, hasNext } = scroll.dataManager
-      props.ref?.({ fetchNext, fetchPrevious, hasPrevious, hasNext })
+      ref?.({ fetchNext, fetchPrevious, hasPrevious, hasNext })
 
       return () => {
         scroll.flush()
@@ -163,8 +176,8 @@ export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element 
   )
 
   createEffect(
-    () => [autoLoad(), props.onlyNext, props.onlyPrevious] as const,
-    ([auto]) => {
+    () => [generation(), autoLoad(), props.onlyNext, props.onlyPrevious] as const,
+    ([, auto]) => {
       if (auto) {
         instance?.elementManager.enableTriggers()
       } else {
@@ -175,7 +188,7 @@ export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element 
 
   onSettled(() => {
     if (props.autoScroll ?? props.reverse) {
-      scrollToBottom(getScrollableParent(resolveElement(props.itemsElement, itemsElement)))
+      scrollToBottom(getScrollableParent(resolveElement(props.itemsElement, itemsRef())))
     }
   })
 
@@ -228,8 +241,12 @@ export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element 
     return (
       <Show when={!customElement(side)}>
         <div ref={(element) => (triggerElements[side] = element)}>
-          <Show when={content()} fallback={<Show when={state[side].loading}>{renderSlot(props.loading, slot)}</Show>}>
-            {renderSlot(content(), slot)}
+          <Show
+            when={content()}
+            keyed
+            fallback={<Show when={state[side].loading}>{renderSlot(props.loading, slot)}</Show>}
+          >
+            {(value) => renderSlot(value, slot)}
           </Show>
         </div>
       </Show>
@@ -242,7 +259,7 @@ export default function InfiniteScroll(props: InfiniteScrollProps): JSX.Element 
     trigger('previous'),
     <Items
       {...omit(props, (key) => componentOnlyProps.has(key))}
-      ref={(element: HTMLElement) => (itemsElement = element)}
+      ref={(element: HTMLElement) => setItemsRef(element)}
     >
       {renderSlot(props.children, itemsSlot)}
     </Items>,
