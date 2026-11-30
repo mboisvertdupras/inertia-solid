@@ -7,6 +7,7 @@ import { resolveFakeEcho } from './fakeEcho'
 import { fakeLiveTransport } from './fakeLiveTransport'
 import AppLayout from './Layouts/AppLayout'
 import DefaultLayout from './Layouts/DefaultLayout'
+import { provideWithApp } from './Pages/SSR/WithApp'
 
 window.testing = { Inertia: router }
 window.resolverReceivedPage = null as Page | null
@@ -63,10 +64,14 @@ createInertiaApp({
     return pages[`./Pages/${name}.tsx`]
   },
   setup({ el, App, props }) {
+    const app = () => <App {...props} />
+    // The ssr-auto server entry wraps the app in `withApp`, and the markup only hydrates under the same wrapper
+    const root = window.location.pathname.startsWith('/ssr-auto/') ? () => provideWithApp(app, props.initialPage) : app
+
     if (el.hasAttribute('data-server-rendered')) {
-      hydrate(() => <App {...props} />, el)
+      hydrate(root, el)
     } else {
-      render(() => <App {...props} />, el)
+      render(root, el)
     }
   },
   progress: {

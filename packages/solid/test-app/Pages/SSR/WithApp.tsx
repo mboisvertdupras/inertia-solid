@@ -1,3 +1,5 @@
+import type { Page } from '@inertiajs/core'
+import type { JSX } from '@solidjs/web'
 import { createContext, useContext } from 'solid-js'
 
 type WithAppValue = {
@@ -11,6 +13,20 @@ export const WithAppContext = createContext<WithAppValue>({
   locale: 'not-injected',
   component: 'not-injected',
 })
+
+/**
+ * Hydration ids are positional, so the client must wrap the app in the same provider as the server's `withApp`.
+ * ssr-auto.tsx passes this to `createInertiaApp`, and app.tsx applies it on the ssr-auto routes.
+ */
+export const provideWithApp = (app: () => JSX.Element, page: Page<{ locale?: string }>) => {
+  const value = {
+    injected: 'injected-via-withApp',
+    locale: page.props.locale ?? 'unknown',
+    component: page.component,
+  }
+
+  return <WithAppContext value={value}>{app()}</WithAppContext>
+}
 
 export default () => {
   const withAppValue = useContext(WithAppContext)
