@@ -73,8 +73,9 @@ createInertiaApp({
 
 MIT, `Copyright (c) 2026 inertia-solid contributors`. See [LICENSE](LICENSE).
 
-These paths come from [inertiajs/inertia](https://github.com/inertiajs/inertia) v3.11.0 (commit `f3125577a9e5a5a8bcdecffefc2e6577282f7868`) and stay under its MIT notice. [NOTICE](NOTICE) has the details and the notice text.
+These paths come from or adapt parts of [inertiajs/inertia](https://github.com/inertiajs/inertia) v3.11.0 (commit `f3125577a9e5a5a8bcdecffefc2e6577282f7868`) and stay under its MIT notice. [NOTICE](NOTICE) has the details and the notice text.
 
 - `tests/`, copied from upstream, except `tests/solid-adapter.spec.ts` and `tests/README.md`. Notice: [tests/LICENSE](tests/LICENSE).
 - `packages/solid/test-app/`, ported from upstream, except `README.md`, `Layouts/ArrowLayout.tsx` and `Pages/SolidAdapter/`. Notice: [packages/solid/test-app/LICENSE](packages/solid/test-app/LICENSE).
+- `packages/solid/src/`, this repo's adapter, adapts parts of upstream's React, Vue and Svelte adapters. Notice: [packages/solid/LICENSE](packages/solid/LICENSE).
 - `playwright.config.ts` and `playwright.js`, copied from upstream. Notice: [NOTICE](NOTICE).

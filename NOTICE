@@ -1,11 +1,12 @@
-inertia-solid is under the MIT licence in LICENSE, except for the third-party files listed here.
+inertia-solid is under the MIT licence in LICENSE, except for the third-party code listed here.
 
 Inertia (https://github.com/inertiajs/inertia), v3.11.0, commit f3125577a9e5a5a8bcdecffefc2e6577282f7868, MIT licence, Copyright (c) Jonathan Reinink <jonathan@reinink.ca>.
 
-These paths are copied or ported from it and stay under its notice:
+These paths are copied, ported or partly adapted from it, and the upstream-derived code in them stays under its notice:
 
-- tests/, copied from upstream tests/ (all 64 upstream *.spec.ts files, support.ts, and app/server.js, app/helpers.js, app/eloquent.js, app/server-status.js, app/ssr.js, app/package.json). Except tests/solid-adapter.spec.ts and tests/README.md, which are this repo's own. Notice: tests/LICENSE.
-- packages/solid/test-app/, ported from upstream packages/react/test-app page for page, with Pages/FormHelper/ReservedKeys.tsx from the vue3 and svelte test apps and solidFramework.ts from packages/vite/src/frameworks/react.ts. Except README.md, Layouts/ArrowLayout.tsx and Pages/SolidAdapter/, which are this repo's own. Notice: packages/solid/test-app/LICENSE.
+- tests/, copied from upstream tests/ (all 64 upstream *.spec.ts files, support.ts, and app/server.js, app/helpers.js, app/eloquent.js, app/server-status.js, app/ssr.js, app/package.json). This excludes tests/solid-adapter.spec.ts, tests/README.md and tests/LICENSE, which are this repo's own. Notice: tests/LICENSE.
+- packages/solid/test-app/, ported from upstream packages/react/test-app page for page, with Pages/FormHelper/ReservedKeys.tsx from the vue3 and svelte test apps and solidFramework.ts from packages/vite/src/frameworks/react.ts. This excludes README.md, LICENSE, Layouts/ArrowLayout.tsx and Pages/SolidAdapter/, which are this repo's own. Notice: packages/solid/test-app/LICENSE.
+- packages/solid/src/, this repo's adapter, which is its own work but adapts parts of upstream packages/react/src, packages/vue3/src and packages/svelte/src (for example useForm's reserved-key check and useProp). Notice: packages/solid/LICENSE.
 - playwright.config.ts and playwright.js, copied from the upstream repository root. Their notice is the Inertia notice below.
 
 tests/README.md lists the edits made to the copied files.
