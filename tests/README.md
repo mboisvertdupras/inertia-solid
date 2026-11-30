@@ -138,61 +138,50 @@ None of these is an adapter bug. For each one, the Solid code path matches the R
 | `links.spec.ts:658` preserve-scroll from a callback | WebKit | Linux WebKit's default font wraps the "Preserve Scroll (Callback)" link onto two lines, and its box starts at x = -7. Before it clicks, Playwright scrolls the link into view, which resets the document's `scrollLeft` from 5 to 0. A copy of the page with no scripts behaves the same. On Chromium the link sits on one line. |
 | `manual-visits.spec.ts:760` untracked scroll regions (visit method) | WebKit | Same cause. The "Reset Scroll" link wraps, and hovering it scrolls the document to (0, 0) and the slot from (10, 15) to (76, 0). A copy of the page with no scripts behaves the same. |
 | `precognition.spec.ts:559` automatic cancel, both variants | WebKit | The spec's WebKit branch expects macOS WebKit's abort text, `cancelled`. Linux WebKit reports `Load request cancelled`, for a plain `XMLHttpRequest.abort()` and for a `fetch` with `AbortController` alike. The cancel itself works: 1 failed request and 1 response with status 422, as the test expects. |
-| `optimistic.spec.ts:124` last server response wins | WebKit, sometimes | A timing race in the test. The fast request answers after 100 ms. When the second click lands later than that, core applies 3, replays the slow update on top (4), then applies the slow answer (5). The test then sees 4 and 5 where it expects 2. It failed in 3 of 15 repeats on WebKit and 0 of 15 on Chromium. |
-| `prefetch.spec.ts:22`, `:59` | WebKit, sometimes | Timing races in the test. In `:22`, the spec does not wait for the `/prefetch/5` mount prefetch before it starts counting requests. Under load, WebKit sends that request up to 39 ms late. In `:59`, a hover that lasts longer than core's 75 ms `hoverDelay` starts a prefetch, and WebKit's hovers lasted 57 to 145 ms. Neither failed in 30 repeats run alone. |
+| `optimistic.spec.ts:124` last server response wins | WebKit, sometimes | A timing race in the test. The fast request answers after 100 ms. When the second click lands later than that, core applies 3, replays the slow update on top (4), then applies the slow answer (5). The test then sees 4 and 5 where it expects 2. It failed in 3 of 15 repeats on WebKit and 0 of 15 on Chromium. It failed in the base WebKit run and passed in the final one. |
+| `prefetch.spec.ts:22`, `:59` | WebKit, sometimes | Timing races in the test. In `:22`, the spec does not wait for the `/prefetch/5` mount prefetch before it starts counting requests. Under load, WebKit sends that request up to 39 ms late. In `:59`, a hover that lasts longer than core's 75 ms `hoverDelay` starts a prefetch, and WebKit's hovers lasted 57 to 145 ms. Neither failed in 30 repeats run alone. Both failed in the base WebKit run and passed in the final one. |
+| `deferred-props.spec.ts:453` refetch after navigating back | WebKit, under load | A timing race in the test. It expects the "Loading fast prop..." fallback after the page loads, but the server answers the fast prop after 100 ms (`tests/app/server.js:3309`). Replayed from a script, it failed 26 of 120 times on WebKit with 8 busy CPU loops and 2 parallel browsers, and 0 of 210 times on either browser with less load. In each failure the fallback rendered and was replaced before Playwright checked. |
+| `infinite-scroll.spec.ts:1263` reverse-mode DOM order | WebKit, under load | A timing race in the test. After the page-3 prepend, core restores the scroll position in a `requestAnimationFrame`. When WebKit's frames are delayed, that restore lands after the test's scroll to the bottom and moves it back, so the end trigger never shows and page 1 is never requested. Replayed from a script, it failed 6 of 90 times on WebKit under CPU load and 0 of 90 times on Chromium and 0 of 30 times on idle WebKit. Solid commits the swap synchronously, as React does with `flushSync`. |
 | `deferred-props-cancellation.spec.ts:103` | Chromium, sometimes | A timing race in the test, with a 600 ms window in the server (`tests/app/server.js:1993`). |
-| `when-visible.spec.ts:4` | Chromium, once under load | A load timeout in slice 3j's regression run. It passed 45 of 45 when run alone, and it passed in every step-4 run. |
+| `when-visible.spec.ts:4` | Chromium, once under load | A load timeout in slice 3j's regression run. It passed 45 of 45 when run alone, and it passed in every step-4 run (client Chromium and WebKit). |
 
 ## Results
 
-The first conformance run was recorded at commit `e2b12ce63be0e1e7a7ed6c1486c1500bc5143e24` on 2026-11-29. It used Chromium headless shell 1255 and `@playwright/test` 1.65.1. The adapter was empty, as described above.
+The final step-4 runs were recorded at commit `513253ed99a60edf38d1e01a8f34e118a220ba0f` on 2026-11-30, one run per mode and browser, run one after another with `--workers=2` because a marketing-os job was running on the box. They used `@playwright/test` 1.65.1 with Chromium headless shell 1255 and WebKit 2388.
 
-### Client mode
+| Mode | Browser | Command | Start | Total | Passed | Failed | Skipped | Flaky | Did not run |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Client | Chromium | `PACKAGE=solid pnpm exec playwright test --project=chromium --workers=2 --reporter=json` | 02:30:59 | 1200 | 1163 | 2 | 35 | 0 | 0 |
+| Client | WebKit | `PACKAGE=solid pnpm exec playwright test --project=webkit --workers=2 --reporter=json` | 02:40:17 | 1200 | 1161 | 7 | 32 | 0 | 0 |
+| SSR | Chromium | `PACKAGE=solid SSR=true pnpm exec playwright test --project=chromium --workers=2 --reporter=json` | 02:55:48 | 29 | 27 | 0 | 2 | 0 | 0 |
+| SSR | WebKit | `PACKAGE=solid SSR=true pnpm exec playwright test --project=webkit --workers=2 --reporter=json` | 02:56:00 | 29 | 27 | 0 | 2 | 0 | 0 |
 
-Command (equivalent to `pnpm test`), run in 57.6 minutes:
+Start times are America/Toronto. The client runs took 9.3 and 15.5 minutes, and the SSR runs about 15 seconds each. Client mode has 1200 tests in 63 spec files, because the config leaves out `ssr.spec.ts` outside SSR mode. SSR mode runs `ssr.spec.ts` only.
 
-```sh
-PACKAGE=solid npx playwright test --project=chromium --workers=2 --reporter=dot,json
-```
+Failures, each explained under "Remaining failures" above:
 
-| Outcome | Tests |
-| --- | --- |
-| Total | 1200, in 63 spec files. The config leaves out `ssr.spec.ts` outside SSR mode. |
-| Passed | 2 |
-| Failed | 1147 |
-| Skipped | 35 |
-| Did not run | 16 |
+- Client Chromium: `form-helper.spec.ts:1238`, `deferred-props-cancellation.spec.ts:103`.
+- Client WebKit: `form-helper.spec.ts:1238`, `links.spec.ts:658`, `manual-visits.spec.ts:760`, `precognition.spec.ts:559` (Form Component and Form Helper), `deferred-props.spec.ts:453`, `infinite-scroll.spec.ts:1263`.
+- SSR: none.
 
-Playwright's JSON stats count "did not run" together with "skipped": `expected 2, unexpected 1147, skipped 51, flaky 0`.
+Skips, each explained under "Skipped tests" above:
 
-The 35 skipped tests come from static `test.skip` guards. Each guard is in upstream's spec file, unchanged:
+- Client Chromium (35): configure-inertia-app 2, default-layout 1, form-component 1, form-helper 11, history-quota 4, links 2, manual-visits 1, pages 2, plugin 4, prefetch 1, svelte 1, use-page 5.
+- Client WebKit (32): the same, without history-quota's 4, and with prefetch 2.
+- SSR, both browsers (2): `ssr.spec.ts:385`, `:396`.
 
-- `configure-inertia-app.spec.ts`, 2 tests: React-only StrictMode tests (`PACKAGE !== 'react'`).
-- `default-layout.spec.ts`, 1 test: React-only anonymous arrow layout (`PACKAGE !== 'react'`).
-- `form-component.spec.ts`, 1 test: React-only child state test (`PACKAGE !== 'react'`).
-- `form-helper.spec.ts`, 11 tests: 5 React-only tests (`PACKAGE !== 'react'`, lines 70 and 1124) and 6 Vue Options API tests (`PACKAGE !== 'vue3'`, line 1159).
-- `history-quota.spec.ts`, 4 tests: WebKit-only quota limit (`browserName !== 'webkit'`).
-- `links.spec.ts`, 2 tests: two back-button scroll-region tests that upstream disables unconditionally with `test.skip(...)`.
-- `manual-visits.spec.ts`, 1 test: Vue 3 specific test (`PACKAGE !== 'vue3'`).
-- `pages.spec.ts`, 2 tests: React-only persistent layout tests (`PACKAGE !== 'react'`).
-- `plugin.spec.ts`, 4 tests: Vue-only `$page` helper (`PACKAGE !== 'vue3'`).
-- `prefetch.spec.ts`, 1 test: the SWR test with two `cacheFor` values, which upstream disables unconditionally.
-- `svelte.spec.ts`, 1 test: Svelte-only test (`PACKAGE !== 'svelte'`).
-- `use-page.spec.ts`, 5 tests: Vue and Svelte only (`PACKAGE !== 'vue3' && PACKAGE !== 'svelte'`).
+`when-visible.spec.ts:4` passed in both final client runs.
 
-The 16 tests that did not run are in `optimistic.spec.ts` (14) and `optimistic-rollback.spec.ts` (2). Both files use `test.describe.configure({ mode: 'serial' })`, so a serial block stops after its first failing test.
+### Earlier runs
 
-Both passing tests pass vacuously. They are the two cases of the parameterized test at `poll.spec.ts:271`: "it applies throttle to a poll that starts while the page is hidden" and "it applies pause to a poll that starts while the page is hidden". Each asserts an upper bound on poll requests, `<= max`, with `max` set to 2 and 0. With an empty adapter nothing polls, so 0 requests meets the bound. The tests become meaningful once `usePoll` is implemented.
+| Commit | Mode and browser | Total | Passed | Failed | Skipped | Did not run |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `a3c86f5` (step 4 base, exploratory) | client WebKit | 1200 | 1153 | 8 | 32 | 7 |
+| `ab57693` (exploratory) | SSR WebKit | 29 | 27 | 0 | 2 | 0 |
+| `b7771ee` (slice 3i) | client Chromium | 1200 | 1102 | 63 | 35 | 0 |
+| `e2b12ce` (empty adapter) | client Chromium | 1200 | 2 | 1147 | 35 | 16 |
 
-### SSR mode
-
-Command (equivalent to `pnpm test:ssr`):
-
-```sh
-PACKAGE=solid SSR=true npx playwright test --project=chromium --workers=2
-```
-
-The SSR config matches `ssr.spec.ts` only, so this run is that one file. It has 29 tests. At b7771ee (slice 3i) 27 pass, none fail and 2 skip. The 2 skips are the upstream guard that runs a test only when `SVELTE_ASYNC` is set (`ssr.spec.ts:385` and `:396`). At the empty-adapter commit no test ran, because the `webServer` step failed on `Error: not implemented: createInertiaApp`.
+The base WebKit run's 8 failures were `form-helper.spec.ts:1238`, `links.spec.ts:658`, `manual-visits.spec.ts:760`, `optimistic.spec.ts:124`, `precognition.spec.ts:559` (2) and `prefetch.spec.ts:22` and `:59`. Its 7 tests that did not run are the rest of `optimistic.spec.ts`'s serial block after `:124`, counted as skipped by the JSON reporter. At the empty-adapter commit, the 2 passes were the vacuous upper bounds of `poll.spec.ts:271`, and in SSR mode no test ran because the `webServer` step failed on `Error: not implemented: createInertiaApp`.
 
 ## Re-sync to a newer Inertia commit
 

@@ -4,6 +4,30 @@ Inertia.js v3 client adapter for Solid 2.0 — work in progress
 
 The design note is in [docs/design.md](docs/design.md). It covers the public API, how each part uses Solid 2.0, and where the adapter differs from the React adapter.
 
+## Conformance
+
+The adapter runs Inertia's own Playwright suite, copied from `inertiajs/inertia` at `v3.11.0`. These are the counts at commit `513253e`, one run each, with 2 workers. [tests/README.md](tests/README.md) gives the reason for every skip and the cause of every failure. None of the failures is an adapter bug.
+
+| Mode | Browser | Total | Passed | Failed | Skipped | Flaky |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Client | Chromium | 1200 | 1163 | 2 | 35 | 0 |
+| Client | WebKit | 1200 | 1161 | 7 | 32 | 0 |
+| SSR | Chromium | 29 | 27 | 0 | 2 | 0 |
+| SSR | WebKit | 29 | 27 | 0 | 2 | 0 |
+
+The Chromium fails are the expected Reserved Keys failure and one timing race in the test. Of the WebKit fails, 4 come from Linux WebKit (upstream runs WebKit only on macOS), 2 are timing races in the tests under CPU load, and 1 is the Reserved Keys failure.
+
+Versions, checked on npm and GitHub on 2026-11-30 and unchanged since the pin:
+
+| Package | Version |
+| --- | --- |
+| `solid-js` | 2.0.4 |
+| `@solidjs/web` | 2.0.4 |
+| `@solidjs/vite-plugin` | 3.0.1 |
+| `@inertiajs/core` | 3.11.0 |
+| Inertia suite | `inertiajs/inertia` `v3.11.0` (`f3125577`) |
+| `@playwright/test` | 1.65.1, with Chromium headless shell 1255 and WebKit 2388 |
+
 ## Live props over Laravel Echo
 
 `@laravel/echo-solid` does not exist, so the adapter has no bound Echo instance to fall back on. A bare `echo()` is not supported: pass `resolve`, a function that returns your Echo instance.
