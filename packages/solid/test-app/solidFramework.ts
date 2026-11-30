@@ -6,7 +6,7 @@ export const solidFramework: FrameworkConfig = {
   extractDefault: true,
   ssr: (configureCall, options) => `
 import createServer from '@inertia-solid/solid/server'
-import { renderToString } from '@solidjs/web'
+import { renderToStream } from '@solidjs/web'
 
 const renderPromise = ${configureCall}
 
@@ -15,7 +15,7 @@ renderPromise.catch((error) => console.error(error))
 const renderPage = async (page) => {
   const render = await renderPromise
 
-  return render(page, renderToString)
+  return render(page, renderToStream)
 }
 
 if (import.meta.env.PROD) {
