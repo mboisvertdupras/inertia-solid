@@ -3,5 +3,8 @@ import laravel from 'laravel-vite-plugin'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [laravel({ input: 'resources/js/app.tsx', refresh: true }), solid()],
+  plugins: [
+    laravel({ input: 'resources/js/app.tsx', ssr: 'resources/js/ssr.tsx', refresh: true }),
+    solid({ ssr: true }),
+  ],
 })
