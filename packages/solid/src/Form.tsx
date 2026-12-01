@@ -45,23 +45,44 @@ const formOnlyProps = new Set<PropertyKey>([
   'validationTimeout', 'withAllErrors', 'component', 'instant', 'children', 'ref',
 ])
 
-const formEvents = ['input', 'change', 'reset'] as const
+const fieldEvents = ['input', 'change', 'reset'] as const
 
 /**
- * A form that collects its fields from the DOM and submits them through the router. It is built on
- * `useForm({}).withPrecognition(...)`, as React's is. Every prop is read when it is used, so a prop that changes
- * after mount affects the next submit.
+ * The fields a `resetOnSuccess` or `resetOnError` option resets: `[]` is every field, a list is those fields, and
+ * `null` is none.
+ */
+function resetTargets(option: boolean | string[] | undefined): string[] | null {
+  if (option === true) {
+    return []
+  }
+
+  return Array.isArray(option) && option.length > 0 ? option : null
+}
+
+/**
+ * A form that collects its fields from the DOM and submits them through the router. It sits on a `useForm({})`
+ * made precognitive, which keeps the errors, processing state and validator. Props are read where they are used,
+ * so a prop that changes after mount affects the next submit.
  */
 function FormImpl(props: FormProps): JSX.Element {
   let formElement: HTMLFormElement | undefined
-  let defaultData = new FormData()
-  const [isDirty, setIsDirty] = createSignal(false)
+  // The baseline for DOM operations (`reset`). `defaultValues` is the same baseline as an object, for `isDirty`.
+  let defaultFormData = new FormData()
+  // The data of the submit being handed to `useForm`, which `transform` and the request prefer over the DOM.
+  let submission: FormValues | null = null
 
-  const resolvedMethod = createMemo(() =>
-    isUrlMethodPair(props.action) ? props.action.method : ((props.method ?? 'get').toLowerCase() as Method),
-  )
-  const resolvedAction = createMemo(() => (isUrlMethodPair(props.action) ? props.action.url : (props.action ?? '')))
-  const resolvedComponent = createMemo(() => {
+  const [fields, setFields] = createSignal<FormValues>({})
+  const [defaultValues, setDefaultValues] = createSignal<FormValues>({})
+  const isDirty = createMemo(() => !isEqual(fields(), defaultValues()))
+
+  const endpoint = createMemo(() => {
+    const target = props.action
+
+    return isUrlMethodPair(target)
+      ? { method: target.method, action: target.url }
+      : { method: (props.method ?? 'get').toLowerCase() as Method, action: target ?? '' }
+  })
+  const pageComponent = createMemo(() => {
     if (props.component) {
       return props.component
     }
@@ -69,39 +90,39 @@ function FormImpl(props: FormProps): JSX.Element {
     return props.instant && isUrlMethodPair(props.action) ? resolveUrlMethodPairComponent(props.action) : null
   })
 
-  const getFormData = (submitter?: FormSubmitter): FormData =>
+  const domFormData = (submitter?: FormSubmitter) =>
     formElement ? new FormData(formElement, submitter) : new FormData()
+  const domValues = (submitter?: FormSubmitter) => formDataToObject(domFormData(submitter))
 
-  // The FormData becomes an object because two FormData instances can't be compared (for `isDirty`),
-  // `mergeDataIntoQueryString` takes an object, and a FormData with nested keys submits badly.
-  const getData = (submitter?: FormSubmitter): FormValues => formDataToObject(getFormData(submitter))
-
-  const getUrlAndData = (submitter?: FormSubmitter): [string, FormValues] =>
-    mergeDataIntoQueryString(
-      resolvedMethod(),
-      resolvedAction(),
-      getData(submitter),
+  const request = (submitter?: FormSubmitter) => {
+    const [url, data] = mergeDataIntoQueryString(
+      endpoint().method,
+      endpoint().action,
+      domValues(submitter),
       props.queryStringArrayFormat ?? 'brackets',
     )
 
-  const transform = (data: FormValues): FormValues => props.transform?.(data) ?? data
-  const getTransformedData = (): FormValues => transform(getUrlAndData()[1])
+    return { url, data }
+  }
 
   // `useForm({})` is typed with no field names. The form collects its fields from the DOM, so any name is valid.
   const form = useForm({}).withPrecognition(
-    () => resolvedMethod(),
-    () => getUrlAndData()[0],
+    () => endpoint().method,
+    () => request().url,
   ) as unknown as InertiaPrecognitiveFormProps<FormValues>
 
-  form.transform(getTransformedData)
+  form.transform(() => {
+    const data = submission ?? request().data
 
-  const updateDirtyState = (event: Event) => {
-    if (event.type === 'reset' && (event as CustomEvent).detail?.[FormComponentResetSymbol]) {
-      // A programmatic reset must not run the native reset.
-      event.preventDefault()
-    }
+    return props.transform?.(data) ?? data
+  })
 
-    setIsDirty(event.type === 'reset' ? false : !isEqual(getData(), formDataToObject(defaultData)))
+  const adoptDefaults = (formData: FormData) => {
+    const values = formDataToObject(formData)
+
+    defaultFormData = formData
+    setDefaultValues(values)
+    setFields(values)
   }
 
   const clearErrors = (...names: string[]) => {
@@ -110,86 +131,82 @@ function FormImpl(props: FormProps): JSX.Element {
     return form
   }
 
-  const reset = (...fields: string[]) => {
+  const reset = (...names: string[]) => {
     if (formElement) {
-      resetFormFields(formElement, defaultData, fields)
+      resetFormFields(formElement, defaultFormData, names)
     }
 
-    form.reset(...fields)
+    form.reset(...names)
   }
 
-  const resetAndClearErrors = (...fields: string[]) => {
-    clearErrors(...fields)
-    reset(...fields)
+  const resetAndClearErrors = (...names: string[]) => {
+    clearErrors(...names)
+    reset(...names)
   }
 
-  const defaults = () => {
-    defaultData = getFormData()
-    setIsDirty(false)
-  }
+  const resetBy = (option: boolean | string[] | undefined) => {
+    const targets = resetTargets(option)
 
-  const maybeReset = (resetOption: boolean | string[] | undefined) => {
-    if (!resetOption) {
-      return
-    }
-
-    if (resetOption === true) {
-      reset()
-    } else if (resetOption.length > 0) {
-      reset(...resetOption)
+    if (targets) {
+      reset(...targets)
     }
   }
+
+  const defaults = () => adoptDefaults(domFormData())
+
+  const visitOptions = (data: FormValues): FormSubmitOptions => ({
+    headers: props.headers,
+    queryStringArrayFormat: props.queryStringArrayFormat,
+    errorBag: props.errorBag,
+    showProgress: props.showProgress ?? true,
+    invalidateCacheTags: props.invalidateCacheTags,
+    component: pageComponent(),
+    optimistic: props.optimistic ? (pageProps) => props.optimistic?.(pageProps, data) : undefined,
+    onCancelToken: props.onCancelToken,
+    onBefore: props.onBefore,
+    onStart: props.onStart,
+    onProgress: props.onProgress,
+    onFinish: props.onFinish,
+    onCancel: props.onCancel,
+    onHttpException: props.onHttpException,
+    onNetworkError: props.onNetworkError,
+    onFlash: props.onFlash,
+    onSuccess: async (...args) => {
+      const result = await props.onSuccess?.(...args)
+
+      props.onSubmitComplete?.({ reset, defaults })
+      resetBy(props.resetOnSuccess)
+
+      if (props.setDefaultsOnSuccess === true) {
+        defaults()
+      }
+
+      return result
+    },
+    onError: (...args) => {
+      props.onError?.(...args)
+      resetBy(props.resetOnError)
+    },
+    ...props.options,
+  })
 
   const submit = (submitter?: FormSubmitter) => {
-    const [url, data] = getUrlAndData(submitter)
-    const formTarget = (submitter as HTMLButtonElement | HTMLInputElement | null)?.getAttribute('formtarget')
+    const { url, data } = request(submitter)
+    const { method } = endpoint()
 
-    if (formTarget === '_blank' && resolvedMethod() === 'get') {
+    if (method === 'get' && submitter?.getAttribute('formtarget') === '_blank') {
       window.open(url, '_blank')
 
       return
     }
 
-    const submitOptions: FormSubmitOptions = {
-      headers: props.headers,
-      queryStringArrayFormat: props.queryStringArrayFormat,
-      errorBag: props.errorBag,
-      showProgress: props.showProgress ?? true,
-      invalidateCacheTags: props.invalidateCacheTags,
-      component: resolvedComponent(),
-      optimistic: props.optimistic ? (pageProps) => props.optimistic?.(pageProps, data) : undefined,
-      onCancelToken: props.onCancelToken,
-      onBefore: props.onBefore,
-      onStart: props.onStart,
-      onProgress: props.onProgress,
-      onFinish: props.onFinish,
-      onCancel: props.onCancel,
-      onHttpException: props.onHttpException,
-      onNetworkError: props.onNetworkError,
-      onFlash: props.onFlash,
-      onSuccess: async (...args) => {
-        const result = await props.onSuccess?.(...args)
+    submission = data
 
-        props.onSubmitComplete?.({ reset, defaults })
-        maybeReset(props.resetOnSuccess)
-
-        if (props.setDefaultsOnSuccess === true) {
-          defaults()
-        }
-
-        return result
-      },
-      onError: (...args) => {
-        props.onError?.(...args)
-        maybeReset(props.resetOnError)
-      },
-      ...props.options,
+    try {
+      form.submit(method, url, visitOptions(data))
+    } finally {
+      submission = null
     }
-
-    // The submitter's data replaces the transform until this submit has been handed to the router.
-    form.transform(() => transform(data))
-    form.submit(resolvedMethod(), url, submitOptions)
-    form.transform(getTransformedData)
   }
 
   const slot: FormComponentRef = {
@@ -224,8 +241,8 @@ function FormImpl(props: FormProps): JSX.Element {
     submit,
     cancel: form.cancel,
     defaults,
-    getData,
-    getFormData,
+    getData: () => domValues(),
+    getFormData: () => domFormData(),
     validator: () => form.validator(),
     valid: form.valid,
     invalid: form.invalid,
@@ -236,6 +253,37 @@ function FormImpl(props: FormProps): JSX.Element {
   }
 
   props.ref?.(slot)
+
+  const followFields = (event: Event) => {
+    if (event.type !== 'reset') {
+      setFields(domValues())
+
+      return
+    }
+
+    if ((event as CustomEvent).detail?.[FormComponentResetSymbol]) {
+      // A programmatic reset restores the fields itself, so the native reset must not run.
+      event.preventDefault()
+    }
+
+    setFields(formDataToObject(defaultFormData))
+  }
+
+  onSettled(() => {
+    const element = formElement
+
+    adoptDefaults(domFormData())
+    form.setDefaults(domValues())
+    fieldEvents.forEach((type) => element?.addEventListener(type, followFields))
+
+    return () => {
+      fieldEvents.forEach((type) => element?.removeEventListener(type, followFields))
+
+      if (props.cancelOnUnmount) {
+        form.cancel()
+      }
+    }
+  })
 
   createEffect(
     () => props.validationTimeout ?? 1500,
@@ -262,21 +310,6 @@ function FormImpl(props: FormProps): JSX.Element {
     },
   )
 
-  onSettled(() => {
-    defaultData = getFormData()
-    form.setDefaults(getData())
-
-    formEvents.forEach((event) => formElement?.addEventListener(event, updateDirtyState))
-
-    return () => {
-      formEvents.forEach((event) => formElement?.removeEventListener(event, updateDirtyState))
-
-      if (props.cancelOnUnmount) {
-        form.cancel()
-      }
-    }
-  })
-
   // Called where the children are inserted, under the provider, so a child sees `useFormContext()`.
   const renderChildren = () => renderSlot(props.children, slot)
 
@@ -287,8 +320,8 @@ function FormImpl(props: FormProps): JSX.Element {
         ref={(element) => {
           formElement = element
         }}
-        action={resolvedAction()}
-        method={resolvedMethod() as 'get' | 'post'}
+        action={endpoint().action}
+        method={endpoint().method as 'get' | 'post'}
         inert={props.disableWhileProcessing && form.processing ? true : undefined}
         onSubmit={(event) => {
           event.preventDefault()
