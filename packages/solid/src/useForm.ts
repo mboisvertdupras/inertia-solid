@@ -120,31 +120,25 @@ export default function useForm<TForm extends FormDataType<TForm>>(
         return options.onProgress?.(event)
       },
       onSuccess: async (page) => {
-        if (state.isMounted()) {
-          state.markAsSuccessful()
-        }
+        state.markAsSuccessful()
 
         const result = options.onSuccess ? await options.onSuccess(page) : null
 
-        if (state.isMounted() && !state.defaultsCalledInOnSuccess) {
+        if (!state.defaultsCalledInOnSuccess) {
           state.commitDefaults(state.latestData())
         }
 
         return result
       },
       onError: (errors) => {
-        if (state.isMounted()) {
-          state.clearErrors()
-          state.setError(errors as FormDataErrors<TForm>)
-        }
+        state.clearErrors()
+        state.setError(errors as FormDataErrors<TForm>)
 
         return options.onError?.(errors)
       },
       onCancel: () => options.onCancel?.(),
       onFinish: (visit) => {
-        if (state.isMounted()) {
-          state.finishProcessing()
-        }
+        state.finishProcessing()
 
         cancelToken = null
 

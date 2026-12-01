@@ -36,8 +36,6 @@ export interface FormStateInternals<TForm extends object> {
   /** The data including a `setData` made in the same tick. A store read lags its writes until the next flush. */
   latestData(): TForm
   commitDefaults(next: TForm): void
-  /** The form's owner is still alive. A visit can finish after the component is gone. */
-  isMounted(): boolean
   /** Runs the callback given to `transform`. */
   transformData(data: TForm): object
   precognitionEndpoint(): (() => UrlMethodPair) | null
@@ -69,7 +67,6 @@ export default function useFormState<TForm extends object>(options: UseFormState
   const initialData = cloneDeep(resolveData())
 
   // Plain closure variables, as React's refs. A component body runs once.
-  let mounted = true
   let recentlySuccessfulTimeout: number | undefined
   let transformCallback: UseFormTransformCallback<TForm> = (data) => data
   let precognitionEndpoint = options.precognitionEndpoint ?? null
@@ -93,10 +90,7 @@ export default function useFormState<TForm extends object>(options: UseFormState
 
   const isDirty = createMemo(() => !isEqual(deep(data), deep(defaults)))
 
-  onCleanup(() => {
-    mounted = false
-    clearTimeout(recentlySuccessfulTimeout)
-  })
+  onCleanup(() => clearTimeout(recentlySuccessfulTimeout))
 
   if (rememberKey) {
     rememberEffect(`${rememberKey}:data`, () => deep(data), () => excludeKeys)
@@ -210,11 +204,10 @@ export default function useFormState<TForm extends object>(options: UseFormState
     setWasSuccessful(true)
     setRecentlySuccessful(true)
 
-    recentlySuccessfulTimeout = window.setTimeout(() => {
-      if (mounted) {
-        setRecentlySuccessful(false)
-      }
-    }, config.get('form.recentlySuccessfulDuration'))
+    recentlySuccessfulTimeout = window.setTimeout(
+      () => setRecentlySuccessful(false),
+      config.get('form.recentlySuccessfulDuration'),
+    )
   }
 
   const resetBeforeSubmit = () => {
@@ -365,7 +358,6 @@ export default function useFormState<TForm extends object>(options: UseFormState
     form,
     latestData,
     commitDefaults,
-    isMounted: () => mounted,
     transformData: (current) => transformCallback(current),
     precognitionEndpoint: () => precognitionEndpoint,
     withAllErrors: {

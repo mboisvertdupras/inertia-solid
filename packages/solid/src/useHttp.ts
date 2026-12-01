@@ -65,9 +65,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
 
     state.defaultsCalledInOnSuccess = false
 
-    if (state.isMounted()) {
-      state.resetBeforeSubmit()
-    }
+    state.resetBeforeSubmit()
 
     const flight: InFlight<TForm> = { controller: new AbortController() }
 
@@ -86,9 +84,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
       form.setData((current) => Object.assign(current, patch))
     }
 
-    if (state.isMounted()) {
-      state.setProcessing(true)
-    }
+    state.setProcessing(true)
 
     options.onStart?.()
 
@@ -124,9 +120,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
         },
         signal: flight.controller.signal,
         onUploadProgress: (event) => {
-          if (state.isMounted()) {
-            state.setProgress(event)
-          }
+          state.setProgress(event)
 
           options.onProgress?.(event)
         },
@@ -138,20 +132,18 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
         throw new HttpResponseError(`Request failed with status ${httpResponse.status}`, httpResponse)
       }
 
-      if (state.isMounted()) {
-        state.markAsSuccessful()
-        setResponse(() => responseData)
-      }
+      state.markAsSuccessful()
+      setResponse(() => responseData)
 
       options.onSuccess?.(responseData, httpResponse)
 
-      if (state.isMounted() && !state.defaultsCalledInOnSuccess) {
+      if (!state.defaultsCalledInOnSuccess) {
         state.commitDefaults(state.latestData())
       }
 
       return responseData
     } catch (error) {
-      if (flight.rollback && state.isMounted()) {
+      if (flight.rollback) {
         form.setData(flight.rollback)
       }
 
@@ -162,10 +154,8 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
             state.withAllErrors.enabled() ? validationErrors : toSimpleValidationErrors(validationErrors)
           ) as FormDataErrors<TForm>
 
-          if (state.isMounted()) {
-            state.clearErrors()
-            state.setError(errors)
-          }
+          state.clearErrors()
+          state.setError(errors)
 
           options.onError?.(errors as Errors)
 
@@ -187,9 +177,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
 
       throw error
     } finally {
-      if (state.isMounted()) {
-        state.finishProcessing()
-      }
+      state.finishProcessing()
 
       if (inFlight === flight) {
         inFlight = null
