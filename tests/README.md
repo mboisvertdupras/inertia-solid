@@ -150,7 +150,7 @@ None of these is an adapter bug. For each one, the failure reproduces without ad
 | `prefetch.spec.ts:22`, `:59` | WebKit, sometimes | Timing races in the test. In `:22`, the spec does not wait for the `/prefetch/5` mount prefetch before it starts counting requests. Under load, WebKit sends that request up to 39 ms late. In `:59`, a hover that lasts longer than core's 75 ms `hoverDelay` starts a prefetch, and WebKit's hovers lasted 57 to 145 ms. Neither failed in 30 repeats run alone. Both failed in the base WebKit run and passed in the final one. |
 | `deferred-props.spec.ts:453` refetch after navigating back | WebKit, under load | A timing race in the test. It expects the "Loading fast prop..." fallback after the page loads, but the server answers the fast prop after 100 ms (`tests/app/server.js:3309`). Replayed from a script, it failed 26 of 120 times on WebKit with 8 busy CPU loops and 2 parallel browsers, and 0 of 210 times on either browser with up to 6 busy loops, so it needs heavy load. The suite failure took 6.6 s, the same as the replayed failures. In each failure the fallback rendered and was replaced before Playwright checked. |
 | `infinite-scroll.spec.ts:1263` reverse-mode DOM order | WebKit, under load | A timing race in the test. After the page-3 prepend, core restores the scroll position in a `requestAnimationFrame`. When WebKit's frames are delayed, that restore lands after the test's scroll to the bottom and moves it back, so the end trigger never shows and page 1 is never requested. Replayed from a script, it failed 6 of 90 times on WebKit under CPU load and 0 of 90 times on Chromium and 0 of 30 times on idle WebKit. Solid commits the swap synchronously, as React does with `flushSync`. |
-| `deferred-props-cancellation.spec.ts:103` | Chromium | Fails every run on macOS Chromium for Solid and for upstream React (independent run on an idle Mac, Playwright 1.65.1, 10 of 10), and 1 of 48 replays on this Linux box. A failure shared with upstream React, not adapter-caused. The step-4 triage took it for a timing race. |
+| `deferred-props-cancellation.spec.ts:103` | Chromium | Fails every run on macOS Chromium for Solid and for upstream React (independent run on an idle Mac, Playwright 1.65.1, 10 of 10), and 1 of 48 replays on this Linux box. Under a busy box it failed 10 and 12 of 40 replays with the adapter of `493f0ab`, and 10 and 2 of 40 with the adapter of `12ed652`. A failure shared with upstream React, not adapter-caused. The step-4 triage took it for a timing race. |
 | `when-visible.spec.ts:4` | Chromium, once under load | A load timeout in slice 3j's regression run. It passed 45 of 45 when run alone, and it passed in every step-4 run (client Chromium and WebKit). |
 
 ### macOS
@@ -161,6 +161,15 @@ An independent run on an idle Mac (macOS, Playwright 1.65.1) ran the suite for S
 - `infinite-scroll.spec.ts:649` is flaky on Chromium, for Solid and for upstream React.
 
 ## Results
+
+The rewrite of `Form`, `Link`, `useHttp` and `usePrefetch` was recorded at code head `12ed652` on 2026-11-30, with `--workers=2` because a marketing-os job was running. It adds three tests to `tests/solid-adapter.spec.ts`, so client mode has 1207 tests.
+
+| Mode | Browser | Command | Start | Total | Passed | Failed | Skipped | Flaky | Did not run |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Client | Chromium | `PACKAGE=solid node playwright.js --workers=2 --reporter=json` | 19:57:25 | 1207 | 1171 | 1 | 35 | 0 | 0 |
+| SSR | Chromium | `PACKAGE=solid SSR=true pnpm exec playwright test --project=chromium --workers=2 --reporter=json` | 20:05:07 | 29 | 27 | 0 | 2 | 0 | 0 |
+
+The client run took 7.1 minutes. The one failure is `deferred-props-cancellation.spec.ts:103` (see "Remaining failures"). Replayed alone with `--repeat-each=40 --workers=2` on the same box, it passed 30 and 38 of 40 at `12ed652`, and 30 and 28 of 40 with the `packages/solid/src` of `493f0ab`, so the rewrite did not cause it.
 
 The post-close fixes were recorded at code head `6c3ae78` on 2026-11-30, with `--workers=2` because a marketing-os job was running. Client mode now also runs `tests/solid-adapter.spec.ts` (see "Adapter-own tests"), so it has 1204 tests in 64 spec files.
 
