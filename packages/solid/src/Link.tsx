@@ -35,204 +35,206 @@ const linkOnlyProps = new Set<PropertyKey>([
   'onCancel', 'onSuccess', 'onError', 'onHttpException', 'onNetworkError', 'onFlash', 'onPrefetching', 'onPrefetched',
 ])
 
+/** The event that starts a prefetch. `hover` waits out a delay, `click` starts on press, and `null` never prefetches. */
+type PrefetchTrigger = 'hover' | 'click' | null
+
+type MouseHandler = JSX.EventHandler<HTMLElement, MouseEvent>
+type KeyHandler = JSX.EventHandler<HTMLElement, KeyboardEvent>
+
+const toModes = (prefetch: InertiaLinkProps['prefetch']): LinkPrefetchOption[] => {
+  if (prefetch === true) {
+    return ['hover']
+  }
+
+  if (!prefetch) {
+    return []
+  }
+
+  return Array.isArray(prefetch) ? prefetch : [prefetch]
+}
+
+const toTrigger = (modes: LinkPrefetchOption[]): PrefetchTrigger =>
+  modes.includes('hover') ? 'hover' : modes.includes('click') ? 'click' : null
+
 /**
  * A visit link. It renders `a`, or `button` for a non-GET method, and intercepts plain clicks to visit through the
- * router. Every prop is read lazily, so a prop that changes after mount takes effect on the next event.
+ * router. Props are read where they are used, so a prop that changes after mount takes effect on the next event.
  */
 export default function Link(props: InertiaLinkProps): JSX.Element {
-  const [inFlight, setInFlight] = createSignal(0)
-  let hoverTimeout: number | undefined
+  const [visitsInFlight, setVisitsInFlight] = createSignal(0)
+  let hoverTimer: number | undefined
 
-  const method = createMemo(() =>
-    isUrlMethodPair(props.href) ? props.href.method : ((props.method ?? 'get').toLowerCase() as Method),
-  )
-  const resolvedComponent = createMemo(() => {
+  const request = createMemo(() => {
+    const method = isUrlMethodPair(props.href) ? props.href.method : ((props.method ?? 'get').toLowerCase() as Method)
+    const [url, data] = mergeDataIntoQueryString(
+      method,
+      isUrlMethodPair(props.href) ? props.href.url : (props.href ?? ''),
+      props.data ?? {},
+      props.queryStringArrayFormat ?? 'brackets',
+    )
+
+    return { method, url, data }
+  })
+
+  const tag = createMemo(() => {
+    const as = props.as ?? 'a'
+
+    if (typeof as === 'string' && as.toLowerCase() === 'a' && request().method !== 'get') {
+      return 'button'
+    }
+
+    return as
+  })
+  const Tag = dynamic(tag)
+  const tagAttributes = createMemo(() => {
+    const current = tag()
+
+    if (current === 'button') {
+      return { type: 'button' }
+    }
+
+    return current === 'a' || typeof current !== 'string' ? { href: request().url } : {}
+  })
+
+  const modes = createMemo(() => toModes(props.prefetch))
+  const trigger = createMemo(() => toTrigger(modes()))
+  const prefetchOnMount = createMemo(() => modes().includes('mount'))
+
+  const pageComponent = () => {
     if (props.component) {
       return props.component
     }
 
     return props.instant && isUrlMethodPair(props.href) ? resolveUrlMethodPairComponent(props.href) : null
-  })
-  const tag = createMemo(() => {
-    const as = props.as ?? 'a'
+  }
 
-    if (typeof as !== 'string' || as.toLowerCase() !== 'a') {
-      return as
-    }
-
-    return method() !== 'get' ? 'button' : 'a'
-  })
-  const Tag = dynamic(tag)
-  const urlAndData = createMemo(() =>
-    mergeDataIntoQueryString(
-      method(),
-      isUrlMethodPair(props.href) ? props.href.url : (props.href ?? ''),
-      props.data ?? {},
-      props.queryStringArrayFormat ?? 'brackets',
-    ),
-  )
-
-  const baseParams = createMemo<VisitOptions>(() => ({
-    data: urlAndData()[1],
-    method: method(),
+  const baseOptions = (): VisitOptions => ({
+    data: request().data,
+    method: request().method,
     preserveScroll: props.preserveScroll ?? false,
-    preserveState: props.preserveState ?? method() !== 'get',
+    preserveState: props.preserveState ?? request().method !== 'get',
     preserveUrl: props.preserveUrl ?? false,
     replace: props.replace ?? false,
     only: props.only ?? [],
     except: props.except ?? [],
     headers: props.headers ?? {},
     async: props.async ?? false,
-    component: resolvedComponent(),
+    component: pageComponent(),
     pageProps: props.pageProps ?? null,
-  }))
-  const visitParams = createMemo<VisitOptions>(() => ({
-    ...baseParams(),
-    viewTransition: props.viewTransition ?? false,
-    onCancelToken: props.onCancelToken,
-    onBefore: props.onBefore,
-    onStart(visit: PendingVisit) {
-      setInFlight((count) => count + 1)
-      props.onStart?.(visit)
-    },
-    onProgress: props.onProgress,
-    onFinish(visit: ActiveVisit) {
-      setInFlight((count) => count - 1)
-      props.onFinish?.(visit)
-    },
-    onCancel: props.onCancel,
-    onSuccess: props.onSuccess,
-    onError: props.onError,
-    onHttpException: props.onHttpException,
-    onNetworkError: props.onNetworkError,
-    onFlash: props.onFlash,
-  }))
-
-  const prefetchModes = createMemo<LinkPrefetchOption[]>(() => {
-    const prefetch = props.prefetch ?? false
-
-    if (prefetch === true) {
-      return ['hover']
-    }
-
-    if (prefetch === false) {
-      return []
-    }
-
-    return Array.isArray(prefetch) ? prefetch : [prefetch]
   })
-  const cacheFor = createMemo(() => {
+
+  const visit = () =>
+    router.visit(request().url, {
+      ...baseOptions(),
+      viewTransition: props.viewTransition ?? false,
+      onCancelToken: props.onCancelToken,
+      onBefore: props.onBefore,
+      onStart: (pending: PendingVisit) => {
+        setVisitsInFlight((count) => count + 1)
+        props.onStart?.(pending)
+      },
+      onProgress: props.onProgress,
+      onFinish: (finished: ActiveVisit) => {
+        setVisitsInFlight((count) => count - 1)
+        props.onFinish?.(finished)
+      },
+      onCancel: props.onCancel,
+      onSuccess: props.onSuccess,
+      onError: props.onError,
+      onHttpException: props.onHttpException,
+      onNetworkError: props.onNetworkError,
+      onFlash: props.onFlash,
+    })
+
+  // A click-only prefetch serves the next request and is not kept in the cache.
+  const cacheFor = () => {
     const given = props.cacheFor ?? 0
 
     if (given !== 0) {
       return given
     }
 
-    // A click-only prefetch serves the next request and is not kept around.
-    const modes = prefetchModes()
+    return modes().length === 1 && modes()[0] === 'click' ? 0 : config.get('prefetch.cacheFor')
+  }
 
-    return modes.length === 1 && modes[0] === 'click' ? 0 : config.get('prefetch.cacheFor')
-  })
-  const prefetchNow = () =>
+  const prefetch = () =>
     router.prefetch(
-      urlAndData()[0],
-      { ...baseParams(), onPrefetching: props.onPrefetching, onPrefetched: props.onPrefetched },
+      request().url,
+      { ...baseOptions(), onPrefetching: props.onPrefetching, onPrefetched: props.onPrefetched },
       { cacheFor: cacheFor(), cacheTags: props.cacheTags ?? [] },
     )
-  const visitNow = () => router.visit(urlAndData()[0], visitParams())
 
-  const handleClick: JSX.EventHandler<HTMLElement, MouseEvent> = (event) => {
+  const cancelHover = () => clearTimeout(hoverTimer)
+  const startHover = () => {
+    cancelHover()
+    hoverTimer = window.setTimeout(prefetch, config.get('prefetch.hoverDelay'))
+  }
+
+  // A `click` link visits on release, so that the prefetch started on press has a head start.
+  // Its click only has to be swallowed. Every other link visits on the click itself.
+  const click: MouseHandler = (event) => {
+    cancelHover()
     props.onClick?.(event)
 
     if (shouldIntercept(event)) {
       event.preventDefault()
-      visitNow()
-    }
-  }
 
-  const eventsByMode: Record<'regular' | 'hover' | 'click', JSX.HTMLAttributes<HTMLElement>> = {
-    regular: { onClick: handleClick },
-    hover: {
-      onMouseEnter: () => {
-        hoverTimeout = window.setTimeout(prefetchNow, config.get('prefetch.hoverDelay'))
-      },
-      onMouseLeave: () => clearTimeout(hoverTimeout),
-      onClick: (event) => {
-        clearTimeout(hoverTimeout)
-        handleClick(event)
-      },
-    },
-    // The visit waits for mouseup or keyup, so the prefetch started on mousedown or keydown has a head start.
-    click: {
-      onMouseDown: (event) => {
-        if (shouldIntercept(event)) {
-          event.preventDefault()
-          prefetchNow()
-        }
-      },
-      onKeyDown: (event) => {
-        if (shouldNavigate(event)) {
-          event.preventDefault()
-          prefetchNow()
-        }
-      },
-      onMouseUp: (event) => {
-        if (shouldIntercept(event)) {
-          event.preventDefault()
-          visitNow()
-        }
-      },
-      onKeyUp: (event) => {
-        if (shouldNavigate(event)) {
-          event.preventDefault()
-          visitNow()
-        }
-      },
-      onClick: (event) => {
-        props.onClick?.(event)
-
-        if (shouldIntercept(event)) {
-          event.preventDefault()
-        }
-      },
-    },
-  }
-  const events = createMemo(() => {
-    const modes = prefetchModes()
-
-    return eventsByMode[modes.includes('hover') ? 'hover' : modes.includes('click') ? 'click' : 'regular']
-  })
-
-  const elementProps = createMemo(() => {
-    const as = tag()
-
-    if (as === 'button') {
-      return { type: 'button' }
-    }
-
-    return as === 'a' || typeof as !== 'string' ? { href: urlAndData()[0] } : {}
-  })
-
-  const prefetchOnMount = createMemo(() => prefetchModes().includes('mount'))
-
-  createEffect(
-    prefetchOnMount,
-    (prefetchOnMount) => {
-      if (prefetchOnMount) {
-        const timeout = window.setTimeout(prefetchNow)
-
-        return () => clearTimeout(timeout)
+      if (trigger() !== 'click') {
+        visit()
       }
-    },
-  )
-  onSettled(() => () => clearTimeout(hoverTimeout))
+    }
+  }
+  const pressOrRelease =
+    (act: () => void): MouseHandler =>
+    (event) => {
+      if (shouldIntercept(event)) {
+        event.preventDefault()
+        act()
+      }
+    }
+  const keyPressOrRelease =
+    (act: () => void): KeyHandler =>
+    (event) => {
+      if (shouldNavigate(event)) {
+        event.preventDefault()
+        act()
+      }
+    }
+  const pressHandlers = {
+    onMouseDown: pressOrRelease(prefetch),
+    onKeyDown: keyPressOrRelease(prefetch),
+  }
+  const releaseHandlers = {
+    onMouseUp: pressOrRelease(visit),
+    onKeyUp: keyPressOrRelease(visit),
+  }
+  const hoverHandlers = { onMouseEnter: startHover, onMouseLeave: cancelHover }
+
+  const visitTriggerHandlers = (kind: PrefetchTrigger) =>
+    kind === 'click' ? { ...releaseHandlers, onClick: click } : { onClick: click }
+  const prefetchTriggerHandlers = (kind: PrefetchTrigger) =>
+    kind === 'hover' ? hoverHandlers : kind === 'click' ? pressHandlers : {}
+
+  const handlers = createMemo(() => ({
+    ...visitTriggerHandlers(trigger()),
+    ...prefetchTriggerHandlers(trigger()),
+  }))
+
+  createEffect(prefetchOnMount, (onMount) => {
+    if (onMount) {
+      const timer = window.setTimeout(prefetch)
+
+      return () => clearTimeout(timer)
+    }
+  })
+  onSettled(() => cancelHover)
 
   return (
     <Tag
       {...omit(props, (key) => linkOnlyProps.has(key))}
-      {...elementProps()}
-      {...events()}
-      data-loading={inFlight() > 0 ? '' : undefined}
+      {...tagAttributes()}
+      {...handlers()}
+      data-loading={visitsInFlight() > 0 ? '' : undefined}
     >
       {props.children}
     </Tag>
