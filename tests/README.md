@@ -117,7 +117,7 @@ Every skip comes from a guard in upstream's spec file, unchanged. "C" and "W" ma
 | `configure-inertia-app.spec.ts:58`, `:67`, `PACKAGE !== 'react'` | 2 | 2 | 2 | StrictMode is a React feature. Solid has none, and the adapter drops the `strictMode` option. |
 | `default-layout.spec.ts:40`, `PACKAGE !== 'react'` | 1 | 1 | 1 | An inline arrow as a default layout component is a React form. Solid render-function layouts use Vue's and Svelte's `(h, page)` form (`docs/design.md`, D3). |
 | `form-component.spec.ts:1629`, `PACKAGE !== 'react'` | 1 | 1 | 1 | It checks that React keeps child state across a re-render. Solid components run once and do not re-render. |
-| `form-helper.spec.ts:70`, `PACKAGE !== 'react'` | 3 | 3 | 3 | These pages check that `post` sees a `setData` from the same tick through React's ref beside its batched `setState`. The Solid form reads the store's pending writes with `snapshot` (`packages/solid/src/useFormState.ts:106`). The unguarded tests at `form-helper.spec.ts:37`, `:46` and `:59` check same-tick `setData` and `post` for every adapter, and pass. |
+| `form-helper.spec.ts:70`, `PACKAGE !== 'react'` | 3 | 3 | 3 | These pages check that `post` sees a `setData` from the same tick through React's ref beside its batched `setState`. The Solid form reads the store's pending writes with `snapshot` (`packages/solid/src/useFormState.ts:102`). The unguarded tests at `form-helper.spec.ts:37`, `:46` and `:59` check same-tick `setData` and `post` for every adapter, and pass. |
 | `form-helper.spec.ts:1124`, `PACKAGE !== 'react'` | 2 | 2 | 2 | It checks component re-renders and a `useEffect` that runs once per change. Solid has neither. |
 | `form-helper.spec.ts:1159`, `PACKAGE !== 'vue3'` | 6 | 6 | 6 | The Vue Options API and `v-model`. |
 | `history-quota.spec.ts:10`, `browserName !== 'webkit'` | 4 | 4 | 0 | WebKit's ~64 MB `history.state` limit. Chromium has no such limit, so the 4 tests run only on WebKit, where they pass. |
@@ -139,7 +139,7 @@ A test in a serial block (`optimistic.spec.ts`, `optimistic-rollback.spec.ts`) t
 
 ## Remaining failures
 
-None of these is an adapter bug. For each one, the Solid code path matches the React adapter's line for line, or the failure reproduces without adapter code. The step-4 pull request (#13) summarizes the triage: the scripts that replay each test, the repeat counts and the timelines. The scripts themselves were throwaway and are not in the repo.
+None of these is an adapter bug. For each one, the failure reproduces without adapter code, also fails for upstream React, or comes from a timing race in the test. The step-4 pull request (#13) summarizes the triage: the scripts that replay each test, the repeat counts and the timelines. The scripts themselves were throwaway and are not in the repo.
 
 | Test | Browsers | Cause |
 | --- | --- | --- |
