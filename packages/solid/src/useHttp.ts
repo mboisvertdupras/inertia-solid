@@ -11,6 +11,8 @@ import {
   type FormDataConvertible,
   type FormDataErrors,
   type FormDataType,
+  type HttpRequestConfig,
+  type HttpResponse,
   type Method,
   type UseFormArguments,
   type UseFormSubmitArguments,
@@ -18,7 +20,7 @@ import {
   type UseHttpSubmitOptions,
 } from '@inertiajs/core'
 import { cloneDeep } from 'es-toolkit'
-import { toSimpleValidationErrors } from 'laravel-precognition'
+import { toSimpleValidationErrors, type ValidationErrors } from 'laravel-precognition'
 import { createSignal } from 'solid-js'
 import type { FormHelper, PrecognitiveArguments, Precognition } from './formHelper'
 import useFormState from './useFormState'
@@ -31,14 +33,85 @@ export interface UseHttp<TForm extends object, TResponse = unknown>
   withAllErrors(): this
 }
 
-/** The request being made. A newer submit replaces it, and `rollback` is the data before an optimistic update. */
-interface InFlight<TForm> {
+/** How a request ended, whatever way the HTTP client reported it. */
+type Outcome<TResponse> =
+  | { kind: 'success'; data: TResponse; response: HttpResponse }
+  | { kind: 'invalid'; errors: ValidationErrors }
+  | { kind: 'http-error'; error: HttpResponseError }
+  | { kind: 'cancelled' }
+  | { kind: 'failed'; error: Error }
+
+/** A submit that has started. The newest one owns `processing` and is the one `cancel()` aborts. */
+interface Attempt {
   controller: AbortController
-  rollback?: TForm
 }
 
-/** Every verb is `submit(verb, url, options)`. */
-const verbs = ['get', 'post', 'put', 'patch', 'delete', 'query'] as const satisfies readonly Method[]
+type Encoded = { url: string; body?: FormData | string; headers: Record<string, string> }
+
+const isSuccessStatus = (status: number) => status >= 200 && status < 300
+
+const parseJson = (text: string): { value: unknown } | null => {
+  try {
+    return { value: JSON.parse(text) }
+  } catch {
+    return null
+  }
+}
+
+/** A response with a failing status: validation errors when it is a 422 with a JSON body, an HTTP error otherwise. */
+function fromFailedResponse(response: HttpResponse, url: string, error?: HttpResponseError): Outcome<never> {
+  const body = response.status === 422 ? parseJson(response.data) : null
+
+  if (body) {
+    return { kind: 'invalid', errors: (body.value as { errors?: ValidationErrors } | null)?.errors || {} }
+  }
+
+  return {
+    kind: 'http-error',
+    error: error ?? new HttpResponseError(`Request failed with status ${response.status}`, response, url),
+  }
+}
+
+/** Sends a request and reports how it ended. It never throws. */
+async function send<TResponse>(request: HttpRequestConfig): Promise<Outcome<TResponse>> {
+  try {
+    const response = await http.getClient().request(request)
+
+    if (!isSuccessStatus(response.status)) {
+      return fromFailedResponse(response, request.url)
+    }
+
+    // An empty body (204) is a success without data.
+    const data = (response.data ? JSON.parse(response.data) : null) as TResponse
+
+    return { kind: 'success', data, response }
+  } catch (error) {
+    if (error instanceof HttpResponseError) {
+      return fromFailedResponse(error.response, request.url, error)
+    }
+
+    if (error instanceof HttpCancelledError || (error instanceof Error && error.name === 'AbortError')) {
+      return { kind: 'cancelled' }
+    }
+
+    return { kind: 'failed', error: error instanceof Error ? error : new Error('The request failed.') }
+  }
+}
+
+/** GET puts the data in the query string, files make a multipart body, anything else is JSON. */
+function encodeRequest(method: Method, url: string, data: Record<string, FormDataConvertible>): Encoded {
+  if (method === 'get') {
+    return { url: mergeDataIntoQueryString(method, url, data)[0], headers: {} }
+  }
+
+  if (hasFiles(data)) {
+    const indices = config.get('form.forceIndicesArrayFormatInFormData')
+
+    return { url, body: objectToFormData(data, new FormData(), null, indices ? 'indices' : 'brackets'), headers: {} }
+  }
+
+  return { url, body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } }
+}
 
 export default function useHttp<TForm extends FormDataType<TForm>, TResponse = unknown>(
   ...args: PrecognitiveArguments<TForm>
@@ -49,138 +122,120 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
 export default function useHttp<TForm extends FormDataType<TForm>, TResponse = unknown>(
   ...args: UseFormArguments<TForm>
 ): UseHttp<TForm, TResponse> {
+  type SubmitOptions = UseHttpSubmitOptions<TResponse, TForm>
+
   const { rememberKey, data, precognitionEndpoint } = UseFormUtils.parseUseFormArguments<TForm>(...args)
   const state = useFormState<TForm>({ data, rememberKey, precognitionEndpoint })
   const [response, setResponse] = createSignal<TResponse | null>(null)
-
-  let inFlight: InFlight<TForm> | null = null
-  let pendingOptimistic: ((current: TForm) => Partial<TForm>) | null = null
-
   const form = state.form as unknown as UseHttp<TForm, TResponse>
 
-  const submit = async (method: Method, url: string, options: UseHttpSubmitOptions<TResponse, TForm>): Promise<TResponse> => {
-    if (options.onBefore?.() === false) {
-      throw new Error('Request cancelled by onBefore')
-    }
+  let newest: Attempt | null = null
+  let pendingOptimistic: ((current: TForm) => Partial<TForm>) | null = null
 
-    state.defaultsCalledInOnSuccess = false
-
-    state.resetBeforeSubmit()
-
-    const flight: InFlight<TForm> = { controller: new AbortController() }
-
-    inFlight = flight
-    options.onCancelToken?.({ cancel: () => flight.controller.abort() })
-
+  /** Shows the optimistic data, and returns what to restore if the request does not succeed. */
+  const showOptimistic = (options: SubmitOptions): TForm | undefined => {
     const optimistic = options.optimistic ?? pendingOptimistic
 
     pendingOptimistic = null
 
-    if (optimistic) {
-      flight.rollback = state.latestData()
-
-      const patch = optimistic(cloneDeep(flight.rollback))
-
-      form.setData((current) => Object.assign(current, patch))
+    if (!optimistic) {
+      return undefined
     }
 
-    state.setProcessing(true)
+    const before = state.latestData()
+    const patch = optimistic(cloneDeep(before))
 
-    options.onStart?.()
+    form.setData((current) => Object.assign(current, patch))
 
-    const transformed = state.transformData(state.latestData()) as Record<string, FormDataConvertible>
+    return before
+  }
 
-    let requestUrl = url
-    let body: FormData | string | undefined
-    let contentType: string | undefined
-
-    if (method === 'get') {
-      requestUrl = mergeDataIntoQueryString(method, url, transformed)[0]
-    } else if (hasFiles(transformed)) {
-      body = objectToFormData(
-        transformed,
-        new FormData(),
-        null,
-        config.get('form.forceIndicesArrayFormatInFormData') ? 'indices' : 'brackets',
-      )
-    } else {
-      body = JSON.stringify(transformed)
-      contentType = 'application/json'
+  /** Applies an outcome to the form and the callbacks. It resolves with the data, or throws. */
+  const settle = (outcome: Outcome<TResponse>, options: SubmitOptions, restore: TForm | undefined): TResponse => {
+    if (outcome.kind !== 'success' && restore) {
+      form.setData(restore)
     }
 
-    try {
-      const httpResponse = await http.getClient().request({
-        method,
-        url: requestUrl,
-        data: body,
-        headers: {
-          Accept: 'application/json',
-          ...(contentType ? { 'Content-Type': contentType } : {}),
-          ...options.headers,
-        },
-        signal: flight.controller.signal,
-        onUploadProgress: (event) => {
-          state.setProgress(event)
+    switch (outcome.kind) {
+      case 'success':
+        state.markAsSuccessful()
+        setResponse(() => outcome.data)
+        options.onSuccess?.(outcome.data, outcome.response)
 
-          options.onProgress?.(event)
-        },
-      })
-
-      const responseData = (httpResponse.data ? JSON.parse(httpResponse.data) : null) as TResponse
-
-      if (httpResponse.status < 200 || httpResponse.status >= 300) {
-        throw new HttpResponseError(`Request failed with status ${httpResponse.status}`, httpResponse)
-      }
-
-      state.markAsSuccessful()
-      setResponse(() => responseData)
-
-      options.onSuccess?.(responseData, httpResponse)
-
-      if (!state.defaultsCalledInOnSuccess) {
-        state.commitDefaults(state.latestData())
-      }
-
-      return responseData
-    } catch (error) {
-      if (flight.rollback) {
-        form.setData(flight.rollback)
-      }
-
-      if (error instanceof HttpResponseError) {
-        if (error.response.status === 422) {
-          const validationErrors = JSON.parse(error.response.data).errors || {}
-          const errors = (
-            state.withAllErrors.enabled() ? validationErrors : toSimpleValidationErrors(validationErrors)
-          ) as FormDataErrors<TForm>
-
-          state.clearErrors()
-          state.setError(errors)
-
-          options.onError?.(errors as Errors)
-
-          return undefined as TResponse
+        if (!state.defaultsCalledInOnSuccess) {
+          state.commitDefaults(state.latestData())
         }
 
-        options.onHttpException?.(error.response)
+        return outcome.data
 
-        throw error
+      case 'invalid': {
+        const errors = (
+          state.withAllErrors.enabled() ? outcome.errors : toSimpleValidationErrors(outcome.errors)
+        ) as FormDataErrors<TForm>
+
+        state.clearErrors()
+        state.setError(errors)
+        options.onError?.(errors as Errors)
+
+        return undefined as TResponse
       }
 
-      if (error instanceof HttpCancelledError || (error instanceof Error && error.name === 'AbortError')) {
+      case 'http-error':
+        options.onHttpException?.(outcome.error.response)
+
+        throw outcome.error
+
+      case 'cancelled':
         options.onCancel?.()
 
-        throw new HttpCancelledError('Request was cancelled', url)
-      }
+        throw new HttpCancelledError()
 
-      options.onNetworkError?.(error instanceof Error ? error : new Error('Unknown error'))
+      case 'failed':
+        options.onNetworkError?.(outcome.error)
 
-      throw error
+        throw outcome.error
+    }
+  }
+
+  const submit = async (method: Method, url: string, options: SubmitOptions): Promise<TResponse> => {
+    if (options.onBefore?.() === false) {
+      throw new Error('The request was stopped because onBefore returned false.')
+    }
+
+    state.defaultsCalledInOnSuccess = false
+    state.resetBeforeSubmit()
+
+    const attempt: Attempt = { controller: new AbortController() }
+
+    newest = attempt
+    options.onCancelToken?.({ cancel: () => attempt.controller.abort() })
+
+    const restore = showOptimistic(options)
+
+    state.setProcessing(true)
+    options.onStart?.()
+
+    const payload = state.transformData(state.latestData()) as Record<string, FormDataConvertible>
+    const encoded = encodeRequest(method, url, payload)
+    const outcome = await send<TResponse>({
+      method,
+      url: encoded.url,
+      data: encoded.body,
+      headers: { Accept: 'application/json', ...encoded.headers, ...options.headers },
+      signal: attempt.controller.signal,
+      onUploadProgress: (event) => {
+        state.setProgress(event)
+        options.onProgress?.(event)
+      },
+    })
+
+    try {
+      return settle(outcome, options, restore)
     } finally {
-      state.finishProcessing()
-
-      if (inFlight === flight) {
-        inFlight = null
+      // An older request that ends while a newer one is in flight leaves `processing` to the newer one.
+      if (newest === attempt) {
+        state.finishProcessing()
+        newest = null
       }
 
       options.onFinish?.()
@@ -188,37 +243,34 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
   }
 
   Object.defineProperty(form, 'response', { get: response, enumerable: true, configurable: true })
-  Object.assign(
-    form,
-    Object.fromEntries(
-      verbs.map((verb) => [
-        verb,
-        (url: string, options: UseHttpSubmitOptions<TResponse, TForm> = {}) => submit(verb, url, options),
-      ]),
-    ),
-    {
-      submit: (...submitArgs: UseHttpSubmitArguments<TResponse, TForm>) => {
-        // Only the callbacks differ from a form submit, and `parseSubmitArguments` just passes them on.
-        const parsed = UseFormUtils.parseSubmitArguments(
-          submitArgs as unknown as UseFormSubmitArguments,
-          state.precognitionEndpoint(),
-        )
+  Object.assign(form, {
+    get: (url: string, options: SubmitOptions = {}) => submit('get', url, options),
+    post: (url: string, options: SubmitOptions = {}) => submit('post', url, options),
+    put: (url: string, options: SubmitOptions = {}) => submit('put', url, options),
+    patch: (url: string, options: SubmitOptions = {}) => submit('patch', url, options),
+    delete: (url: string, options: SubmitOptions = {}) => submit('delete', url, options),
+    query: (url: string, options: SubmitOptions = {}) => submit('query', url, options),
+    submit: (...submitArgs: UseHttpSubmitArguments<TResponse, TForm>) => {
+      // Only the callbacks differ from a form submit, and `parseSubmitArguments` just passes them on.
+      const parsed = UseFormUtils.parseSubmitArguments(
+        submitArgs as unknown as UseFormSubmitArguments,
+        state.precognitionEndpoint(),
+      )
 
-        return submit(parsed.method, parsed.url, parsed.options as unknown as UseHttpSubmitOptions<TResponse, TForm>)
-      },
-      cancel: () => inFlight?.controller.abort(),
-      optimistic: (callback: (current: TForm) => Partial<TForm>) => {
-        pendingOptimistic = callback
-
-        return form
-      },
-      withAllErrors: () => {
-        state.withAllErrors.enable()
-
-        return form
-      },
+      return submit(parsed.method, parsed.url, parsed.options as unknown as SubmitOptions)
     },
-  )
+    cancel: () => newest?.controller.abort(),
+    optimistic: (callback: (current: TForm) => Partial<TForm>) => {
+      pendingOptimistic = callback
+
+      return form
+    },
+    withAllErrors: () => {
+      state.withAllErrors.enable()
+
+      return form
+    },
+  })
 
   return form
 }

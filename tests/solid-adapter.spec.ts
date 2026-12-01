@@ -53,3 +53,42 @@ test('WhenVisible observes the new wrapper element after its `as` changes', asyn
 
   await expect(page.locator('#loaded')).toHaveText('Content loaded')
 })
+
+test('useHttp keeps processing until the latest request ends', async ({ page }) => {
+  await page.goto('/solid-adapter/http-processing')
+
+  await page.getByRole('button', { name: 'Start A, then B' }).click()
+  await expect(page.locator('#log')).toHaveText('a: done')
+  await expect(page.locator('#processing')).toBeVisible()
+
+  await expect(page.locator('#log')).toHaveText('a: done, b: done')
+  await expect(page.locator('#processing')).toBeHidden()
+})
+
+test.describe('useHttp with a failing response that is not a validation error', () => {
+  test('a 422 whose body is not JSON is an HTTP error', async ({ page }) => {
+    await page.route('**/api/unprocessable-html', (route) =>
+      route.fulfill({ status: 422, contentType: 'text/html', body: '<h1>Unprocessable</h1>' }),
+    )
+    await page.goto('/solid-adapter/http-error-responses')
+
+    await page.locator('#unprocessable').click()
+
+    await expect(page.locator('#rejection')).toHaveText('HttpResponseError')
+    await expect(page.locator('#callbacks')).toHaveText('onHttpException 422')
+    await expect(page.locator('#processing')).toBeHidden()
+  })
+
+  test('a 3xx the client resolves is an HTTP error', async ({ page }) => {
+    await page.route('**/api/redirect-without-location', (route) =>
+      route.fulfill({ status: 302, contentType: 'text/plain', body: 'Moved' }),
+    )
+    await page.goto('/solid-adapter/http-error-responses')
+
+    await page.locator('#redirect').click()
+
+    await expect(page.locator('#rejection')).toHaveText('HttpResponseError')
+    await expect(page.locator('#callbacks')).toHaveText('onHttpException 302')
+    await expect(page.locator('#processing')).toBeHidden()
+  })
+})
