@@ -5,15 +5,15 @@ export default () => {
   const http = useHttp<Record<string, never>, { result: string }>({})
   const [log, setLog] = createSignal<string[]>([])
 
-  const start = (name: string, delay: number) =>
-    http.get(`/api/delayed?name=${name}&delay=${delay}`).then(() => setLog((all) => [...all, `${name}: done`]))
+  const start = (name: string) =>
+    http.get(`/api/held/${name}`).then(() => setLog((all) => [...all, `${name}: done`]))
 
   return (
     <div>
       <button
         onClick={() => {
-          start('a', 300)
-          start('b', 1500)
+          start('a')
+          start('b')
         }}
       >
         Start A, then B

@@ -69,9 +69,9 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | Arrow function layouts | A bare arrow layout whose root is a native element logs an `[Inertia]` warning and the page renders without it. `[ArrowLayout]` renders the layout. This covers the Solid side of the React-only `default-layout.spec.ts:40`. |
 | Same-millisecond swaps | Two `router.push` calls without `preserveState` re-create the page twice. The test fixes `Date.now()` with `page.clock.setFixedTime`, so both swaps see the same time. |
 | WhenVisible `as` change | After `as` switches the wrapper from `div` to `section`, scrolling the new element into view loads the children. |
-| useHttp keeps processing until the latest request ends | A short request that finishes while a longer one is in flight leaves `processing` true until the longer one ends. |
+| useHttp keeps processing until the latest request ends | The test holds two requests with `page.route` and releases the older one first. `processing` stays true until the newer one ends. |
 | useHttp, a 422 whose body is not JSON | The submit rejects with `HttpResponseError` and calls `onHttpException`, not `onNetworkError` or `onError`. `processing` ends false. |
-| useHttp, a 3xx the client resolves | A 302 without a `Location`, which Chromium's XHR delivers as a response, rejects with `HttpResponseError` and calls `onHttpException(302)`. |
+| useHttp, a 3xx the client resolves | A 302 without a `Location`, which Chromium's XHR delivers as a response, rejects with `HttpResponseError` and calls `onHttpException(302)`. The test is skipped on WebKit, because Playwright cannot fulfill a route with a redirect status there. |
 
 ### Excluded
 

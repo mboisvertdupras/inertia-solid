@@ -55,12 +55,27 @@ test('WhenVisible observes the new wrapper element after its `as` changes', asyn
 })
 
 test('useHttp keeps processing until the latest request ends', async ({ page }) => {
-  await page.goto('/solid-adapter/http-processing')
+  // The test holds each request and releases it, so the order the requests end in does not depend on timing
+  const release: Record<string, () => void> = {}
 
+  for (const name of ['a', 'b']) {
+    const held = new Promise<void>((resolve) => (release[name] = resolve))
+
+    await page.route(`**/api/held/${name}`, async (route) => {
+      await held
+      await route.fulfill({ json: { result: name } })
+    })
+  }
+
+  await page.goto('/solid-adapter/http-processing')
   await page.getByRole('button', { name: 'Start A, then B' }).click()
+  await expect(page.locator('#processing')).toBeVisible()
+
+  release.a()
   await expect(page.locator('#log')).toHaveText('a: done')
   await expect(page.locator('#processing')).toBeVisible()
 
+  release.b()
   await expect(page.locator('#log')).toHaveText('a: done, b: done')
   await expect(page.locator('#processing')).toBeHidden()
 })
@@ -79,7 +94,9 @@ test.describe('useHttp with a failing response that is not a validation error', 
     await expect(page.locator('#processing')).toBeHidden()
   })
 
-  test('a 3xx the client resolves is an HTTP error', async ({ page }) => {
+  test('a 3xx the client resolves is an HTTP error', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Playwright WebKit rejects route.fulfill with a redirect status')
+
     await page.route('**/api/redirect-without-location', (route) =>
       route.fulfill({ status: 302, contentType: 'text/plain', body: 'Moved' }),
     )
