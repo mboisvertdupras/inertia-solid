@@ -151,7 +151,12 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
   }
 
   /** Applies an outcome to the form and the callbacks. It resolves with the data, or throws. */
-  const settle = (outcome: Outcome<TResponse>, options: SubmitOptions, restore: TForm | undefined): TResponse => {
+  const settle = (
+    outcome: Outcome<TResponse>,
+    url: string,
+    options: SubmitOptions,
+    restore: TForm | undefined,
+  ): TResponse => {
     if (outcome.kind !== 'success' && restore) {
       form.setData(restore)
     }
@@ -188,7 +193,7 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
       case 'cancelled':
         options.onCancel?.()
 
-        throw new HttpCancelledError()
+        throw new HttpCancelledError(undefined, url)
 
       case 'failed':
         options.onNetworkError?.(outcome.error)
@@ -224,13 +229,16 @@ export default function useHttp<TForm extends FormDataType<TForm>, TResponse = u
       headers: { Accept: 'application/json', ...encoded.headers, ...options.headers },
       signal: attempt.controller.signal,
       onUploadProgress: (event) => {
-        state.setProgress(event)
+        if (newest === attempt) {
+          state.setProgress(event)
+        }
+
         options.onProgress?.(event)
       },
     })
 
     try {
-      return settle(outcome, options, restore)
+      return settle(outcome, url, options, restore)
     } finally {
       // An older request that ends while a newer one is in flight leaves `processing` to the newer one.
       if (newest === attempt) {

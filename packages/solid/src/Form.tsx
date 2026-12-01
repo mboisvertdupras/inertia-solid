@@ -168,9 +168,6 @@ function FormImpl(props: FormProps): JSX.Element {
     onProgress: props.onProgress,
     onFinish: props.onFinish,
     onCancel: props.onCancel,
-    onHttpException: props.onHttpException,
-    onNetworkError: props.onNetworkError,
-    onFlash: props.onFlash,
     onSuccess: async (...args) => {
       const result = await props.onSuccess?.(...args)
 
@@ -187,6 +184,9 @@ function FormImpl(props: FormProps): JSX.Element {
       props.onError?.(...args)
       resetBy(props.resetOnError)
     },
+    onHttpException: props.onHttpException,
+    onNetworkError: props.onNetworkError,
+    onFlash: props.onFlash,
     ...props.options,
   })
 
@@ -241,15 +241,15 @@ function FormImpl(props: FormProps): JSX.Element {
     submit,
     cancel: form.cancel,
     defaults,
-    getData: () => domValues(),
-    getFormData: () => domFormData(),
-    validator: () => form.validator(),
+    getData: (submitter?: FormSubmitter) => domValues(submitter),
+    getFormData: (submitter?: FormSubmitter) => domFormData(submitter),
     valid: form.valid,
     invalid: form.invalid,
     validate: (field?: string | NamedInputEvent | ValidationConfig, validationConfig?: ValidationConfig) =>
       form.validate(...UseFormUtils.mergeHeadersForValidation(field, validationConfig, props.headers ?? {})),
     touch: form.touch,
     touched: form.touched,
+    validator: () => form.validator(),
   }
 
   props.ref?.(slot)

@@ -79,8 +79,8 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
   const tag = createMemo(() => {
     const as = props.as ?? 'a'
 
-    if (typeof as === 'string' && as.toLowerCase() === 'a' && request().method !== 'get') {
-      return 'button'
+    if (typeof as === 'string' && as.toLowerCase() === 'a') {
+      return request().method === 'get' ? 'a' : 'button'
     }
 
     return as
@@ -146,7 +146,7 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
       onFlash: props.onFlash,
     })
 
-  // A click-only prefetch serves the next request and is not kept in the cache.
+  // With only `click` to prefetch, the response is meant for the visit that follows, so it is not cached.
   const cacheFor = () => {
     const given = props.cacheFor ?? 0
 
