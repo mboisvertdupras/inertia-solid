@@ -1,30 +1,31 @@
-# inertia-solid
+# Inertia.js Solid Adapter
 
-An [Inertia.js](https://inertiajs.com) v3 client adapter for [Solid](https://www.solidjs.com) 2.0. It gives a Solid app what the official React, Vue and Svelte adapters give theirs: `createInertiaApp`, `Link`, `Head`, `useForm`, `Form`, `usePage`, deferred props, prefetching, polling, infinite scroll, live props and server-side rendering.
+## Introduction
 
-The package is `@inertia-solid/solid`. It is not on npm yet, and its API can still change.
+`@inertia-solid/solid` is an [Inertia.js](https://inertiajs.com) v3 client adapter for [Solid](https://www.solidjs.com) 2.0. It lets you build single-page Solid applications with classic server-side routing and controllers, without building an API.
 
-The adapter is tested with Inertia's own Playwright suite, copied unchanged from `inertiajs/inertia` at `v3.11.0`. [tests/README.md](tests/README.md) has the latest results, the skipped tests and the known failures.
+The adapter supports the Inertia v3 protocol, including:
 
-## Requirements
+- Page visits, forms, file uploads with progress, and server-side validation
+- Optimistic updates
+- Partial reloads, deferred props, prefetching, polling, and infinite scroll
+- Live props over Laravel Echo
+- Server-side rendering and history encryption
 
-| Package | Version |
-| --- | --- |
-| `solid-js` | 2.0.4 or later |
-| `@solidjs/web` | 2.0.4 or later |
-| `@inertiajs/core` | 3.11.0 (installed by the adapter) |
-| `@solidjs/vite-plugin` | 3.0.1 |
-| pnpm, to work in this repo | 11.1.1 or later |
+> [!NOTE]
+> `@inertia-solid/solid` is not published to npm yet, and its API may still change.
 
-`solid-js` and `@solidjs/web` are peer dependencies, because an app must have one copy of Solid.
+## Official documentation
 
-## Run the example
+The [Inertia.js v3 documentation](https://inertiajs.com/docs/v3) covers general usage and the protocol. [docs/design.md](docs/design.md) explains how this adapter maps Inertia onto Solid 2.0.
 
-[examples/laravel](examples/laravel) is a small Laravel 13 app with four pages, a shared layout, a form and server-side rendering. Its [README](examples/laravel/README.md) has the commands to install, build and serve it.
+## Installation
 
-## Set up an app
+Your application needs `solid-js` `^2.0.4` and `@solidjs/web` `^2.0.4`, which are peer dependencies of the adapter, and `@solidjs/vite-plugin` `^3.0.1` to compile Solid with Vite. The adapter installs `@inertiajs/core` `3.11.0` as its own dependency.
 
-Until the package is published, use it as a pnpm workspace package, as the example does with `"@inertia-solid/solid": "workspace:*"`. The server side is a standard Inertia v3 setup.
+Until the package is on npm, add it to a pnpm workspace as `"@inertia-solid/solid": "workspace:*"`, as the example application does. The server side is a standard Inertia v3 setup.
+
+### Vite configuration
 
 Add the Solid plugin to `vite.config.ts`:
 
@@ -41,7 +42,9 @@ export default defineConfig({
 })
 ```
 
-Create the app in `resources/js/app.tsx`:
+### Client entry
+
+Create the application in `resources/js/app.tsx`:
 
 ```tsx
 import { createInertiaApp, type ResolvedComponent } from '@inertia-solid/solid'
@@ -55,11 +58,11 @@ createInertiaApp({
 })
 ```
 
-`layout` sets a default layout and is optional.
+The `layout` option sets a default layout for every page. It is optional.
 
 ### Server-side rendering
 
-Add `resources/js/ssr.tsx`:
+Create the server entry in `resources/js/ssr.tsx`:
 
 ```tsx
 import { createInertiaApp, type ResolvedComponent } from '@inertia-solid/solid'
@@ -80,11 +83,13 @@ createServer((page) =>
 )
 ```
 
-Build both bundles with `vite build && vite build --ssr`. In the browser, the adapter hydrates the server markup when it is there and renders from scratch when it is not.
+Build both bundles with `vite build && vite build --ssr`. In the browser, the adapter hydrates the server-rendered markup when it is present and renders from scratch when it is not.
 
-## Pages
+## Usage
 
-A page is a Solid component. `usePage()` returns the current page as a live store.
+### Pages
+
+A page is a Solid component. `usePage()` returns the current page as a live store:
 
 ```tsx
 import { Head, Link, usePage } from '@inertia-solid/solid'
@@ -102,11 +107,11 @@ export default function Me() {
 }
 ```
 
-A Solid component body runs once, so read `page.props.auth.user.name` where you use it and never destructure it. The same rule applies to `useForm`, `useHttp`, `usePoll`, `usePrefetch` and `useProp`. Each returns one object whose state members are getters.
+A Solid component body runs once. Read reactive properties such as `page.props.auth.user.name` where you use them, and do not destructure them. The same rule applies to the objects that `useForm`, `useHttp`, `usePoll`, `usePrefetch`, and `useProp` return.
 
-## Forms
+### Forms
 
-`useForm` keeps the fields under `form.data`, as the React adapter does.
+`useForm` keeps the form fields under `form.data`:
 
 ```tsx
 import { useForm } from '@inertia-solid/solid'
@@ -135,99 +140,79 @@ export default function Contact() {
 }
 ```
 
-`form.data` and `form.errors` are stores, so a read of `form.data.name` updates only when `name` changes. The `<Form>` component and `useFormContext` are also available.
+`form.data` and `form.errors` are Solid stores, so a read of `form.data.name` updates only when `name` changes. The adapter also exports the `<Form>` component and `useFormContext`.
 
-## Layouts
+### Layouts
 
-`Page.layout` takes the forms in Inertia's [layouts docs](https://inertiajs.com/docs/v3/the-basics/layouts). Two things differ from React.
+`Page.layout` accepts the forms described in the [Inertia layouts documentation](https://inertiajs.com/docs/v3/the-basics/layouts), with two Solid-specific rules. First, a render-function layout takes `h` and the page, as in the Vue and Svelte adapters, so you write `(h, page) => h(Layout, [page])`.
 
-A render-function layout has Vue's and Svelte's shape, `(h, page) => h(Layout, [page])`.
-
-A layout written as an arrow function cannot be assigned bare. A bare arrow function with one parameter is a callback over the page props, as in React and Vue, and the adapter cannot tell a Solid arrow component from one.
+Second, the adapter treats a bare arrow function with at most one parameter as a layout callback over the page props. To use an arrow-function component as a layout, wrap it in an array, pass it to a render function, or declare it with `function`:
 
 ```tsx
 const ArrowLayout = (props) => <div>{props.children}</div>
 
-Page.layout = ArrowLayout                          // read as a callback, so the layout is lost
-Page.layout = [ArrowLayout]                        // a layout
-Page.layout = (h, page) => h(ArrowLayout, [page])  // a layout
+Page.layout = [ArrowLayout]
+Page.layout = (h, page) => h(ArrowLayout, [page])
 ```
 
-A layout written as a function declaration works bare. The adapter logs an `[Inertia]` warning for a bare arrow layout only when the layout's root is a native element, so do not rely on the warning.
+### Live props with Laravel Echo
 
-## API
-
-The adapter has the React adapter's export list, so the React examples in the [Inertia docs](https://inertiajs.com/docs/v3) apply, with the differences in the next section.
-
-| Import from | Exports |
-| --- | --- |
-| `@inertia-solid/solid` | `createInertiaApp`, `App`, `router`, `http`, `progress`, `config`, `socketId` |
-| | Components: `Link`, `Head`, `Form`, `Deferred`, `WhenVisible`, `WhenMounted`, `InfiniteScroll` |
-| | Hooks: `usePage`, `useForm`, `useFormContext`, `useHttp`, `usePoll`, `usePrefetch`, `useProp`, `useRemember` |
-| | Layout props: `setLayoutProps`, `resetLayoutProps` |
-| `@inertia-solid/solid/server` | The default export of `@inertiajs/core/server`, which starts the SSR server |
-| `@inertia-solid/solid/echo` | `echo` |
-
-[packages/solid/src/index.ts](packages/solid/src/index.ts) also lists the exported types.
-
-## Differences from the React adapter
-
-- `createInertiaApp` has no `strictMode` option.
-- `usePage()` returns one live store, not the page of the current render.
-- Hooks return one stable object with getters. `useRemember` returns a signal, `[value, setValue]`, and its third argument is a getter.
-- `ref` on `Form`, `Link` and `InfiniteScroll` is a callback prop.
-- `InfiniteScroll` takes a selector or a getter for `startElement`, `endElement` and `itemsElement`.
-- `withApp(app, { ssr, page })` receives `app` as a function. Call `app()` inside your provider.
-- Render-function layouts and arrow-function layouts differ, as described under [Layouts](#layouts).
-- `echo()` needs a `resolve` function, as described below.
-
-[docs/design.md](docs/design.md) explains each difference and how every part of the adapter uses Solid 2.0.
-
-## Live props over Laravel Echo
-
-`@laravel/echo-solid` does not exist, so the adapter has no Echo instance to fall back on. Pass `resolve`, a function that returns your Echo instance.
+`@laravel/echo-solid` does not exist yet, so the adapter has no bound Echo instance to use. Pass `resolve` to `echo()` from `@inertia-solid/solid/echo`, and return your Echo instance from it:
 
 ```ts
 import { createInertiaApp } from '@inertia-solid/solid'
 import { echo } from '@inertia-solid/solid/echo'
 import Echo from 'laravel-echo'
 
-// Echo connects when it is constructed, so build it on the first subscription.
 let instance: Echo<'reverb'> | undefined
 
 createInertiaApp({
-  live: echo({ resolve: () => (instance ??= new Echo<'reverb'>({ broadcaster: 'reverb' /* , ... */ })) }),
+  live: echo({ resolve: () => (instance ??= new Echo({ broadcaster: 'reverb' })) }),
   // ...
 })
 ```
 
-## Development
+## Exports
+
+| Entry point | Runtime exports |
+| --- | --- |
+| `@inertia-solid/solid` | `createInertiaApp`, `App`, `Link`, `Head`, `Form`, `Deferred`, `WhenVisible`, `WhenMounted`, `InfiniteScroll`, `usePage`, `useForm`, `useFormContext`, `useHttp`, `usePoll`, `usePrefetch`, `useProp`, `useRemember`, `setLayoutProps`, `resetLayoutProps`, `router`, `http`, `progress`, `config`, `socketId` |
+| `@inertia-solid/solid/server` | The default export of `@inertiajs/core/server`, imported as `createServer` in `ssr.tsx` |
+| `@inertia-solid/solid/echo` | `echo` |
+
+[packages/solid/src/index.ts](packages/solid/src/index.ts) lists the exported types.
+
+## Differences from the React adapter
+
+The React examples in the Inertia documentation apply to this adapter, with these differences:
+
+- `createInertiaApp` has no `strictMode` option.
+- `usePage()` returns one live store, not the page of the current render.
+- Hooks return one stable object with getters. `useRemember` returns a Solid signal, `[value, setValue]`, and its third argument is a getter.
+- `ref` on `Form`, `Link`, and `InfiniteScroll` is a callback prop.
+- `InfiniteScroll` accepts a CSS selector or an element getter for `startElement`, `endElement`, and `itemsElement`.
+- `withApp(app, { ssr, page })` receives `app` as a function. Call `app()` inside your providers.
+- Render-function layouts and arrow-function layouts follow the rules in [Layouts](#layouts).
+- `echo()` requires `resolve`, as described in [Live props with Laravel Echo](#live-props-with-laravel-echo).
+
+## Example application
+
+[examples/laravel](examples/laravel) is a Laravel 13 application with four pages, a shared layout, a form, and server-side rendering. Its [README](examples/laravel/README.md) has the commands to install, build, and serve it.
+
+## Testing and development
+
+Working in this repository requires pnpm `>= 11.1.1`:
 
 ```sh
 pnpm install
 pnpm typecheck
 pnpm lint
-pnpm test       # Inertia's suite in client mode, on Chromium
-pnpm test:ssr   # the SSR tests, on Chromium
+pnpm test
+pnpm test:ssr
 ```
 
-| Path | Contents |
-| --- | --- |
-| `packages/solid/src` | The adapter |
-| `packages/solid/test-app` | The app the suite runs against, ported from upstream's React test app |
-| `tests` | Inertia's Playwright suite and its test server |
-| `examples/laravel` | The example app |
-| `docs/design.md` | The design note |
+The adapter runs against Inertia's v3.11.0 Playwright conformance suite. [tests/README.md](tests/README.md) covers the suite, the WebKit runs, and how to re-sync to a newer Inertia release.
 
-[tests/README.md](tests/README.md) covers the WebKit runs, the pinned upstream commit and how to move to a newer Inertia release.
+## License
 
-## Licence
-
-MIT, `Copyright (c) 2026 inertia-solid contributors`. See [LICENSE](LICENSE).
-
-These paths come from or adapt parts of [inertiajs/inertia](https://github.com/inertiajs/inertia) v3.11.0 (commit `f3125577a9e5a5a8bcdecffefc2e6577282f7868`) and stay under its MIT notice. [NOTICE](NOTICE) has the details and the notice text.
-
-- `tests/`, copied from upstream, except `tests/solid-adapter.spec.ts` and `tests/README.md`. Notice: [tests/LICENSE](tests/LICENSE).
-- `packages/solid/test-app/`, ported from upstream, except `README.md`, `Layouts/ArrowLayout.tsx` and `Pages/SolidAdapter/`. Notice: [packages/solid/test-app/LICENSE](packages/solid/test-app/LICENSE).
-- `packages/solid/src/`, this repo's adapter, adapts parts of upstream's React, Vue and Svelte adapters. Notice: [packages/solid/LICENSE](packages/solid/LICENSE).
-- `playwright.config.ts` and `playwright.js`, copied from upstream. Notice: [NOTICE](NOTICE).
+Inertia.js Solid Adapter is open-sourced software licensed under the [MIT license](LICENSE). See [NOTICE](NOTICE) for third-party notices and upstream Inertia.js attributions.
