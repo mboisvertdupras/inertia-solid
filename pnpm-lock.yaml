@@ -29,12 +29,6 @@ importers:
       '@solidjs/web':
         specifier: 2.0.4
         version: 2.0.4(solid-js@2.0.4)
-      '@ui-sdk/core':
-        specifier: 0.1.0-beta.20
-        version: 0.1.0-beta.20
-      '@ui-sdk/solid':
-        specifier: 0.1.0-beta.20
-        version: 0.1.0-beta.20(@solidjs/web@2.0.4(solid-js@2.0.4))(@ui-sdk/core@0.1.0-beta.20)(solid-js@2.0.4)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -84,12 +78,6 @@ importers:
       '@solidjs/web':
         specifier: 2.0.4
         version: 2.0.4(solid-js@2.0.4)
-      '@ui-sdk/core':
-        specifier: 0.1.0-beta.20
-        version: 0.1.0-beta.20
-      '@ui-sdk/solid':
-        specifier: 0.1.0-beta.20
-        version: 0.1.0-beta.20(@solidjs/web@2.0.4(solid-js@2.0.4))(@ui-sdk/core@0.1.0-beta.20)(solid-js@2.0.4)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -659,16 +647,6 @@ packages:
 
   '@types/node@24.19.4':
     resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
-
-  '@ui-sdk/core@0.1.0-beta.20':
-    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
-
-  '@ui-sdk/solid@0.1.0-beta.20':
-    resolution: {integrity: sha512-HkABmRYA4VG9xx+8c4kE7mH+jyMXe7jFs8VwQAkQZ4AcwhXT1rIrJ6rNwwpcG5+oZGXLjpN4PnabTBF9o4vd7A==}
-    peerDependencies:
-      '@solidjs/web': ^2.0.0
-      '@ui-sdk/core': ^0.1.0-beta.20
-      solid-js: ^2.0.0
 
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
@@ -1678,14 +1656,6 @@ snapshots:
   '@types/node@24.19.4':
     dependencies:
       undici-types: 7.24.6
-
-  '@ui-sdk/core@0.1.0-beta.20': {}
-
-  '@ui-sdk/solid@0.1.0-beta.20(@solidjs/web@2.0.4(solid-js@2.0.4))(@ui-sdk/core@0.1.0-beta.20)(solid-js@2.0.4)':
-    dependencies:
-      '@solidjs/web': 2.0.4(solid-js@2.0.4)
-      '@ui-sdk/core': 0.1.0-beta.20
-      solid-js: 2.0.4
 
   accepts@2.0.0:
     dependencies:

@@ -22,8 +22,6 @@
     "@inertia-solid/solid": "workspace:*",
     "@inertiajs/core": "3.11.0",
     "@solidjs/web": "2.0.4",
-    "@ui-sdk/core": "0.1.0-beta.20",
-    "@ui-sdk/solid": "0.1.0-beta.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "solid-js": "2.0.4",
