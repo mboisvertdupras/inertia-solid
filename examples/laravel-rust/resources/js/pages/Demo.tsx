@@ -308,7 +308,7 @@ export default function Demo() {
             <li>
               <Link
                 href={entry.href}
-                class="block h-full rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-colors hover:bg-muted/60"
+                class="block h-full rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-colors motion-reduce:transition-none hover:bg-muted/60"
               >
                 <span class="block font-mono font-semibold after:text-orange-700 after:content-['_→']">{entry.href}</span>
                 <span class="mt-1 block text-sm text-muted-foreground">{entry.text}</span>
