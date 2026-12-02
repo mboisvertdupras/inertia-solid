@@ -7,7 +7,7 @@
     "build": "vite build",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "check:pages": "diff -r -x Demo.tsx ../laravel/resources/js/Pages resources/js/pages && diff -r ../laravel/resources/js/Layouts resources/js/layouts && diff ../laravel/resources/js/global.d.ts resources/js/global.d.ts",
+    "check:pages": "diff -r -x Demo.tsx ../laravel/resources/js/Pages resources/js/pages && diff -r ../laravel/resources/js/Layouts resources/js/layouts && diff ../laravel/resources/js/global.d.ts resources/js/global.d.ts && diff -r ../laravel/resources/js/components resources/js/components && diff -r ../laravel/resources/js/lib resources/js/lib && diff -r ../laravel/resources/css resources/css",
     "test:e2e": "playwright test",
     "bench:serve:php": "conf=\"$PWD/bench\" && cd \"$BENCH_DIR\" && mkdir -p run log && taskset -c 0,1 php-fpm8.5 -p ./ -y \"$conf/php-fpm.conf\" && taskset -c 0,1 nginx -p ./ -c \"$conf/nginx.conf\"",
     "bench:stop:php": "kill $(cat \"$BENCH_DIR/run/nginx.pid\") $(cat \"$BENCH_DIR/run/php-fpm.pid\")",
@@ -18,16 +18,25 @@
     "bench:oha": "taskset -c 2,3 oha --no-tui --output-format json -w -z \"${BENCH_DURATION:-10s}\""
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
     "@inertia-solid/solid": "workspace:*",
     "@inertiajs/core": "3.11.0",
     "@solidjs/web": "2.0.4",
-    "solid-js": "2.0.4"
+    "@ui-sdk/core": "0.1.0-beta.20",
+    "@ui-sdk/solid": "0.1.0-beta.20",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "solid-js": "2.0.4",
+    "tailwind-merge": "^3.7.2",
+    "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@solidjs/vite-plugin": "3.0.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "^24.19.4",
     "laravel-vite-plugin": "^3.2.1",
+    "tailwindcss": "4.3.5",
     "typescript": "^6.0.3",
     "vite": "^8.4.0"
   }
