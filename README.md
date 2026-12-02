@@ -222,6 +222,16 @@ pnpm test:ssr
 
 The adapter runs against Inertia's v3.11.0 Playwright conformance suite. [tests/README.md](tests/README.md) covers the suite, the WebKit runs, and how to re-sync to a newer Inertia release.
 
+## Releasing
+
+Releases are published to npm from GitHub Actions. Bump `version` in `packages/solid/package.json` in a pull request and merge it. Then create a GitHub Release whose tag is `vX.Y.Z`, matching that version:
+
+```sh
+gh release create v0.1.0 --generate-notes
+```
+
+The `Release` workflow checks the tag against the package version, packs with pnpm, and publishes with provenance. Pull requests run the same steps with `npm publish --dry-run`.
+
 ## License
 
 Inertia.js Solid Adapter is open-sourced software licensed under the [MIT license](LICENSE). See [NOTICE](NOTICE) for third-party notices and upstream Inertia.js attributions.
