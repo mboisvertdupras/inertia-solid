@@ -29,7 +29,7 @@ Each row is 5 runs per side of 10 seconds each, alternated PHP, Rust, PHP, Rust.
 | `/books` | inertia | 50 | 402 (393–423) | 2914 (2799–3167) | 7.2× | 122 / 142.9 / 156.1 | 16.6 / 27.8 / 34.7 | 224 / 39 | 65 |
 | `/books` | inertia | 100 | 408 (402–416) | 2894 (2809–3044) | 7.1× | 242.1 / 267.1 / 283.4 | 33.6 / 53.1 / 68.9 | 224 / 39 | 68 |
 
-The ranges of the two sides never overlap in any row. The `/books` Inertia rows come from a second pass. The first pass ran while the load average was 13 to 14. It gave PHP 285, 289, and 265 requests per second and Rust 1359, 1511, and 1110 at c=10, 50, and 100. The rerun gave the same ordering, so both passes agree on the winner. The table shows the rerun because it ran under the same load as the other rows (load average 3 to 8).
+The ranges of the two sides never overlap in any row. The `/books` Inertia rows come from a second pass. The first pass ran while the load average was 13 to 14. It gave PHP 285, 289, and 265 requests per second and Rust 1359, 1511, and 1110 at c=10, 50, and 100. The rerun gave the same ordering, so both passes agree on the winner. The table shows the rerun. It started at a load average of 3.4, lower than the 7.4 to 13.9 at which the other main batches started, so these rows likely favor both sides more than the rest of the table does.
 
 The PHP-FPM RSS sum moved between 224 and 349 MB from batch to batch, although the same processes ran throughout. The machine had about 4.7 GB in swap, so the kernel probably paged idle worker memory in and out (inferred, not traced). Rust ran as one process between 46 and 68 MB.
 
