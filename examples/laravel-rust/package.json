@@ -1,0 +1,27 @@
+{
+  "name": "@inertia-solid/example-laravel-rust",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "check:pages": "diff -r -x Demo.tsx ../laravel/resources/js/Pages resources/js/pages && diff -r ../laravel/resources/js/Layouts resources/js/layouts && diff ../laravel/resources/js/global.d.ts resources/js/global.d.ts",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@inertia-solid/solid": "workspace:*",
+    "@inertiajs/core": "3.11.0",
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "^24.19.4",
+    "laravel-vite-plugin": "^3.2.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0"
+  }
+}
