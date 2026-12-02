@@ -3,7 +3,7 @@ import { Show } from 'solid-js'
 import { Alert } from '~/components/ui/alert'
 import { Badge } from '~/components/ui/badge'
 import { Card, CardContent } from '~/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import benchmark from '../benchmark.json'
 
 type Side = 'php' | 'rust' | 'octane'
@@ -226,8 +226,8 @@ export default function Demo() {
         </p>
         <Card>
           <CardContent class="px-2 sm:px-(--card-spacing)">
-            <div tabindex="0" role="region" aria-label="Full results table">
-              <Table class="text-xs tabular-nums sm:text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:whitespace-normal sm:[&_td]:px-2 sm:[&_th]:px-2">
+            <div tabindex="0" role="region" aria-label="Full results table" class="w-full overflow-x-auto">
+              <table class="w-full caption-bottom text-xs tabular-nums sm:text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:whitespace-normal sm:[&_td]:px-2 sm:[&_th]:px-2">
                 <TableHeader>
                   <TableRow class="hover:bg-transparent">
                     <TableHead>Page</TableHead>
@@ -277,7 +277,7 @@ export default function Demo() {
                     )
                   })}
                 </TableBody>
-              </Table>
+              </table>
             </div>
           </CardContent>
         </Card>
