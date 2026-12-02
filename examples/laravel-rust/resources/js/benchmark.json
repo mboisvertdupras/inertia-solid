@@ -1,0 +1,726 @@
+{
+  "provisional": true,
+  "provisionalReason": "The machine was shared with 2 other running jobs. The 1-minute load average was 14.8 when the runs started and 11.2 when they ended, never below 1.0.",
+  "measuredAt": "2026-12-02T05:26:17Z",
+  "commit": "2a124eb",
+  "machine": {
+    "cpu": "Intel Core Processor (Haswell, no TSX)",
+    "cores": 4,
+    "serverCores": "0-1",
+    "loadCores": "2-3",
+    "memoryMb": 7745,
+    "kernel": "7.0.0-44-generic"
+  },
+  "tool": {
+    "name": "oha",
+    "version": "1.17.0",
+    "durationSeconds": 10,
+    "runsPerCell": 5
+  },
+  "sides": [
+    {
+      "id": "php",
+      "label": "PHP 8.5 · php-fpm + nginx",
+      "detail": "pm=static 8 workers, opcache with validate_timestamps=0, JIT off, nginx 1 worker"
+    },
+    {
+      "id": "rust",
+      "label": "Laravel for Rust",
+      "detail": "glibc release build with mimalloc, 2 tokio workers, no proxy in front"
+    },
+    {
+      "id": "octane",
+      "label": "PHP · Octane + FrankenPHP",
+      "detail": "4 workers, FrankenPHP 1.14 with its bundled PHP 8.6, max-requests 500; c=50 cells only"
+    }
+  ],
+  "cells": [
+    {
+      "page": "/about",
+      "visit": "html",
+      "concurrency": 10,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 359,
+            "min": 309,
+            "max": 384
+          },
+          "p50Ms": 26.9,
+          "p95Ms": 41.8,
+          "p99Ms": 54,
+          "errors": 0,
+          "rssMb": 307,
+          "pssMb": 53
+        },
+        "rust": {
+          "rps": {
+            "median": 3421,
+            "min": 2153,
+            "max": 3620
+          },
+          "p50Ms": 2.7,
+          "p95Ms": 5.2,
+          "p99Ms": 7.9,
+          "errors": 0,
+          "rssMb": 48,
+          "pssMb": 45
+        }
+      }
+    },
+    {
+      "page": "/about",
+      "visit": "html",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 337,
+            "min": 258,
+            "max": 357
+          },
+          "p50Ms": 142.8,
+          "p95Ms": 199.9,
+          "p99Ms": 229.9,
+          "errors": 0,
+          "rssMb": 303,
+          "pssMb": 51
+        },
+        "rust": {
+          "rps": {
+            "median": 3251,
+            "min": 2208,
+            "max": 3824
+          },
+          "p50Ms": 14.6,
+          "p95Ms": 26.5,
+          "p99Ms": 36.1,
+          "errors": 0,
+          "rssMb": 54,
+          "pssMb": 51
+        }
+      }
+    },
+    {
+      "page": "/about",
+      "visit": "html",
+      "concurrency": 100,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 335,
+            "min": 307,
+            "max": 376
+          },
+          "p50Ms": 286.7,
+          "p95Ms": 384.5,
+          "p99Ms": 435.1,
+          "errors": 0,
+          "rssMb": 236,
+          "pssMb": 40
+        },
+        "rust": {
+          "rps": {
+            "median": 2646,
+            "min": 1808,
+            "max": 3277
+          },
+          "p50Ms": 31.9,
+          "p95Ms": 76.1,
+          "p99Ms": 106.7,
+          "errors": 0,
+          "rssMb": 59,
+          "pssMb": 57
+        }
+      }
+    },
+    {
+      "page": "/about",
+      "visit": "inertia",
+      "concurrency": 10,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 465,
+            "min": 414,
+            "max": 488
+          },
+          "p50Ms": 20.8,
+          "p95Ms": 32.2,
+          "p99Ms": 37.4,
+          "errors": 0,
+          "rssMb": 346,
+          "pssMb": 61
+        },
+        "rust": {
+          "rps": {
+            "median": 4049,
+            "min": 3683,
+            "max": 4219
+          },
+          "p50Ms": 2.3,
+          "p95Ms": 4.2,
+          "p99Ms": 6,
+          "errors": 0,
+          "rssMb": 50,
+          "pssMb": 47
+        }
+      }
+    },
+    {
+      "page": "/about",
+      "visit": "inertia",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 439,
+            "min": 401,
+            "max": 465
+          },
+          "p50Ms": 109.7,
+          "p95Ms": 147.2,
+          "p99Ms": 167.7,
+          "errors": 0,
+          "rssMb": 346,
+          "pssMb": 61
+        },
+        "rust": {
+          "rps": {
+            "median": 3498,
+            "min": 3247,
+            "max": 4245
+          },
+          "p50Ms": 13,
+          "p95Ms": 27.4,
+          "p99Ms": 36.6,
+          "errors": 0,
+          "rssMb": 58,
+          "pssMb": 55
+        }
+      }
+    },
+    {
+      "page": "/about",
+      "visit": "inertia",
+      "concurrency": 100,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 460,
+            "min": 450,
+            "max": 478
+          },
+          "p50Ms": 211.1,
+          "p95Ms": 246.7,
+          "p99Ms": 274.5,
+          "errors": 0,
+          "rssMb": 307,
+          "pssMb": 54
+        },
+        "rust": {
+          "rps": {
+            "median": 3706,
+            "min": 3280,
+            "max": 3964
+          },
+          "p50Ms": 25.5,
+          "p95Ms": 47,
+          "p99Ms": 76.1,
+          "errors": 0,
+          "rssMb": 58,
+          "pssMb": 55
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "html",
+      "concurrency": 10,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 318,
+            "min": 313,
+            "max": 327
+          },
+          "p50Ms": 30.2,
+          "p95Ms": 46.5,
+          "p99Ms": 57,
+          "errors": 0,
+          "rssMb": 349,
+          "pssMb": 64
+        },
+        "rust": {
+          "rps": {
+            "median": 2516,
+            "min": 2423,
+            "max": 2689
+          },
+          "p50Ms": 3.7,
+          "p95Ms": 6.6,
+          "p99Ms": 9.4,
+          "errors": 0,
+          "rssMb": 46,
+          "pssMb": 44
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "html",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 311,
+            "min": 256,
+            "max": 339
+          },
+          "p50Ms": 155.2,
+          "p95Ms": 193.7,
+          "p99Ms": 226.3,
+          "errors": 0,
+          "rssMb": 349,
+          "pssMb": 64
+        },
+        "rust": {
+          "rps": {
+            "median": 2475,
+            "min": 2427,
+            "max": 2688
+          },
+          "p50Ms": 19.4,
+          "p95Ms": 32.1,
+          "p99Ms": 40.4,
+          "errors": 0,
+          "rssMb": 53,
+          "pssMb": 50
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "html",
+      "concurrency": 100,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 328,
+            "min": 290,
+            "max": 343
+          },
+          "p50Ms": 299.1,
+          "p95Ms": 338.9,
+          "p99Ms": 381,
+          "errors": 0,
+          "rssMb": 349,
+          "pssMb": 64
+        },
+        "rust": {
+          "rps": {
+            "median": 2432,
+            "min": 2181,
+            "max": 2467
+          },
+          "p50Ms": 39.6,
+          "p95Ms": 65.5,
+          "p99Ms": 87.2,
+          "errors": 0,
+          "rssMb": 60,
+          "pssMb": 58
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 10,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 408,
+            "min": 395,
+            "max": 411
+          },
+          "p50Ms": 23.7,
+          "p95Ms": 35.6,
+          "p99Ms": 40.9,
+          "errors": 0,
+          "rssMb": 224,
+          "pssMb": 39
+        },
+        "rust": {
+          "rps": {
+            "median": 3152,
+            "min": 2895,
+            "max": 3197
+          },
+          "p50Ms": 3.1,
+          "p95Ms": 4.9,
+          "p99Ms": 6.3,
+          "errors": 0,
+          "rssMb": 60,
+          "pssMb": 57
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 402,
+            "min": 393,
+            "max": 423
+          },
+          "p50Ms": 122,
+          "p95Ms": 142.9,
+          "p99Ms": 156.1,
+          "errors": 0,
+          "rssMb": 224,
+          "pssMb": 39
+        },
+        "rust": {
+          "rps": {
+            "median": 2914,
+            "min": 2799,
+            "max": 3167
+          },
+          "p50Ms": 16.6,
+          "p95Ms": 27.8,
+          "p99Ms": 34.7,
+          "errors": 0,
+          "rssMb": 65,
+          "pssMb": 62
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 100,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 408,
+            "min": 402,
+            "max": 416
+          },
+          "p50Ms": 242.1,
+          "p95Ms": 267.1,
+          "p99Ms": 283.4,
+          "errors": 0,
+          "rssMb": 224,
+          "pssMb": 39
+        },
+        "rust": {
+          "rps": {
+            "median": 2894,
+            "min": 2809,
+            "max": 3044
+          },
+          "p50Ms": 33.6,
+          "p95Ms": 53.1,
+          "p99Ms": 68.9,
+          "errors": 0,
+          "rssMb": 68,
+          "pssMb": 66
+        }
+      }
+    }
+  ],
+  "octaneCells": [
+    {
+      "page": "/about",
+      "visit": "html",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 297,
+            "min": 285,
+            "max": 301
+          },
+          "p50Ms": 163.3,
+          "p95Ms": 211.4,
+          "p99Ms": 240.1,
+          "errors": 0,
+          "rssMb": 335,
+          "pssMb": 55
+        },
+        "octane": {
+          "rps": {
+            "median": 404,
+            "min": 398,
+            "max": 422
+          },
+          "p50Ms": 118.6,
+          "p95Ms": 165.9,
+          "p99Ms": 211.2,
+          "errors": 0,
+          "rssMb": 143,
+          "pssMb": 140
+        },
+        "rust": {
+          "rps": {
+            "median": 1746,
+            "min": 1609,
+            "max": 1820
+          },
+          "p50Ms": 26.3,
+          "p95Ms": 53.5,
+          "p99Ms": 79,
+          "errors": 0,
+          "rssMb": 61,
+          "pssMb": 58
+        }
+      }
+    },
+    {
+      "page": "/about",
+      "visit": "inertia",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 342,
+            "min": 315,
+            "max": 354
+          },
+          "p50Ms": 141.1,
+          "p95Ms": 187.7,
+          "p99Ms": 252.5,
+          "errors": 0,
+          "rssMb": 189,
+          "pssMb": 31
+        },
+        "octane": {
+          "rps": {
+            "median": 510,
+            "min": 425,
+            "max": 545
+          },
+          "p50Ms": 93.7,
+          "p95Ms": 140.3,
+          "p99Ms": 168.5,
+          "errors": 0,
+          "rssMb": 169,
+          "pssMb": 166
+        },
+        "rust": {
+          "rps": {
+            "median": 2025,
+            "min": 1705,
+            "max": 2112
+          },
+          "p50Ms": 23.1,
+          "p95Ms": 44.5,
+          "p99Ms": 61.8,
+          "errors": 0,
+          "rssMb": 56,
+          "pssMb": 53
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "html",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 215,
+            "min": 188,
+            "max": 245
+          },
+          "p50Ms": 220.7,
+          "p95Ms": 311.1,
+          "p99Ms": 375,
+          "errors": 0,
+          "rssMb": 333,
+          "pssMb": 55
+        },
+        "octane": {
+          "rps": {
+            "median": 364,
+            "min": 255,
+            "max": 386
+          },
+          "p50Ms": 131,
+          "p95Ms": 185.6,
+          "p99Ms": 226.2,
+          "errors": 0,
+          "rssMb": 149,
+          "pssMb": 146
+        },
+        "rust": {
+          "rps": {
+            "median": 1025,
+            "min": 836,
+            "max": 1395
+          },
+          "p50Ms": 45.8,
+          "p95Ms": 87.4,
+          "p99Ms": 113.4,
+          "errors": 0,
+          "rssMb": 58,
+          "pssMb": 55
+        }
+      }
+    },
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 380,
+            "min": 238,
+            "max": 385
+          },
+          "p50Ms": 129.1,
+          "p95Ms": 153.4,
+          "p99Ms": 168.8,
+          "errors": 0,
+          "rssMb": 324,
+          "pssMb": 55
+        },
+        "octane": {
+          "rps": {
+            "median": 656,
+            "min": 333,
+            "max": 673
+          },
+          "p50Ms": 73.8,
+          "p95Ms": 104.2,
+          "p99Ms": 122.1,
+          "errors": 0,
+          "rssMb": 148,
+          "pssMb": 145
+        },
+        "rust": {
+          "rps": {
+            "median": 2530,
+            "min": 1080,
+            "max": 2901
+          },
+          "p50Ms": 18,
+          "p95Ms": 36.4,
+          "p99Ms": 58,
+          "errors": 0,
+          "rssMb": 62,
+          "pssMb": 60
+        }
+      }
+    }
+  ],
+  "secondaryCells": [
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 360,
+            "min": 332,
+            "max": 381
+          },
+          "p50Ms": 136.7,
+          "p95Ms": 164.8,
+          "p99Ms": 187.1,
+          "errors": 0,
+          "rssMb": 223,
+          "pssMb": 38
+        },
+        "rust": {
+          "rps": {
+            "median": 2238,
+            "min": 1748,
+            "max": 2683
+          },
+          "p50Ms": 21.5,
+          "p95Ms": 36,
+          "p99Ms": 46,
+          "errors": 0,
+          "rssMb": 47,
+          "pssMb": 44
+        }
+      },
+      "variant": "partial reload of the deferred stats prop"
+    },
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 50,
+      "results": {
+        "php": {
+          "rps": {
+            "median": 381,
+            "min": 365,
+            "max": 390
+          },
+          "p50Ms": 127.5,
+          "p95Ms": 156.2,
+          "p99Ms": 189.2,
+          "errors": 0,
+          "rssMb": 224,
+          "pssMb": 39
+        },
+        "rust": {
+          "rps": {
+            "median": 638,
+            "min": 615,
+            "max": 691
+          },
+          "p50Ms": 7.4,
+          "p95Ms": 16.7,
+          "p99Ms": 3367.5,
+          "errors": 0,
+          "rssMb": 79,
+          "pssMb": 76
+        }
+      },
+      "variant": "no session cookie, session folder emptied before each run"
+    },
+    {
+      "page": "/books",
+      "visit": "inertia",
+      "concurrency": 50,
+      "runs": 3,
+      "results": {
+        "rust-musl": {
+          "rps": {
+            "median": 2771,
+            "min": 2723,
+            "max": 2865
+          },
+          "p50Ms": 17.7,
+          "p95Ms": 27.9,
+          "p99Ms": 37,
+          "errors": 0,
+          "rssMb": 64,
+          "pssMb": 64
+        },
+        "rust": {
+          "rps": {
+            "median": 3047,
+            "min": 2890,
+            "max": 3097
+          },
+          "p50Ms": 16,
+          "p95Ms": 25.3,
+          "p99Ms": 34.4,
+          "errors": 0,
+          "rssMb": 68,
+          "pssMb": 66
+        }
+      },
+      "variant": "static musl binary vs glibc binary, 3 runs each"
+    }
+  ]
+}
