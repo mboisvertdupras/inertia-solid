@@ -33,6 +33,7 @@ test('links navigate without a full page load and Head sets the title', async ({
   await expect(page.locator('h1')).toHaveText('About')
   await expect(page).toHaveURL(/\/about$/)
   await expect(page).toHaveTitle('About')
+  await expect(page.locator('nav a[aria-current="page"]')).toHaveAttribute('href', '/about')
   await expectSameDocument(page)
 
   await page.locator('nav a[href="/books"]').click()
@@ -101,6 +102,7 @@ test('the Books deferred stats show a fallback first and then load', async ({ pa
   await expect(page.locator('#books tr').first()).toContainText('Foundation')
   await expect(page.locator('#books tr').first()).toContainText('1951')
   await expect(page.locator('#stats-loading')).toBeVisible()
+  await expect(page.locator('#stats-loading [data-slot="skeleton"]')).toBeVisible()
   await expect(page.locator('#stats')).toHaveCount(0)
 
   releaseStats()
