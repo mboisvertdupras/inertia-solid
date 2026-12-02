@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertia-solid/solid'
 import type { JSX } from '@solidjs/web'
 import { For, Show } from 'solid-js'
-import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert'
+import { Alert, AlertDescription } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 
 const navigation = [
@@ -52,7 +52,6 @@ export default function Layout(props: { children?: JSX.Element }) {
               <circle cx="12" cy="12" r="10" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            <AlertTitle>Flash message</AlertTitle>
             <AlertDescription id="flash">
               {page.flash.message}
             </AlertDescription>
