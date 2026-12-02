@@ -16,6 +16,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
+            if ($response->request->expectsJson()) {
+                return null;
+            }
+
             $status = $response->statusCode();
 
             $renders = in_array($status, self::ERROR_PAGE_STATUSES, true)
