@@ -1,6 +1,6 @@
 {
   "name": "@inertia-solid/solid",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Inertia.js v3 client adapter for Solid 2.0.",
   "license": "MIT",
   "type": "module",
