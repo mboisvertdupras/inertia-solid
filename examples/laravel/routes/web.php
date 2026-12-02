@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -27,3 +28,10 @@ Route::post('/flash', function () {
 
     return back();
 });
+
+Route::get('/books', fn () => Inertia::render('Books', [
+    'books' => DB::table('books')->orderBy('year')->orderBy('id')->get(),
+    'stats' => Inertia::defer(fn () => DB::table('books')
+        ->selectRaw('count(*) as total, min(year) as earliest, max(year) as latest')
+        ->first()),
+]));

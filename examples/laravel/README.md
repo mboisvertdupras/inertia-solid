@@ -1,6 +1,6 @@
 # Laravel example
 
-A minimal Laravel 13 app that runs on the Solid adapter from this workspace. It needs PHP 8.4 or later and has no database. Pages live in `resources/js/Pages`, and `HandleInertiaRequests` shares a fixed `auth.user`.
+A minimal Laravel 13 app that runs on the Solid adapter from this workspace. It needs PHP 8.4 or later and uses a SQLite database for the `/books` page. Pages live in `resources/js/Pages`, and `HandleInertiaRequests` shares a fixed `auth.user`.
 
 From this folder:
 
@@ -8,6 +8,8 @@ From this folder:
 composer install
 cp .env.example .env
 php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
 ```
 
 From the repo root:
