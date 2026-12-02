@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertia-solid/solid'
 import type { JSX } from '@solidjs/web'
 import { For, Show } from 'solid-js'
-import { Alert, AlertDescription } from '~/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 
 const navigation = [
@@ -48,7 +48,12 @@ export default function Layout(props: { children?: JSX.Element }) {
       <main class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-12">
         <Show when={page.flash.message}>
           <Alert role="status">
-            <AlertDescription id="flash" class="text-foreground">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <AlertTitle>Flash message</AlertTitle>
+            <AlertDescription id="flash">
               {page.flash.message}
             </AlertDescription>
           </Alert>
