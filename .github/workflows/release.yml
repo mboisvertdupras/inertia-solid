@@ -39,6 +39,4 @@ jobs:
         run: npm publish "$RUNNER_TEMP"/*.tgz --access public --provenance --dry-run
       - name: Publish
         if: github.event_name == 'release'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish "$RUNNER_TEMP"/*.tgz --access public --provenance
