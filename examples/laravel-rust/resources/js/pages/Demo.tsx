@@ -171,7 +171,9 @@ export default function Demo() {
             <p class={styles.figValue}>
               {times(lowestRatio)}–{times(highestRatio)}
             </p>
-            <p class={styles.figNote}>Rust requests per second over PHP-FPM, by median.</p>
+            <p class={styles.figNote}>
+              Rust requests per second over PHP-FPM, by median. Two busier batches gave 4.2×–6.7×.
+            </p>
           </div>
         </section>
 
@@ -278,7 +280,8 @@ export default function Demo() {
           </dl>
           <p class={styles.note}>
             This is one {benchmark.machine.cores}-core shared virtual machine ({benchmark.machine.cpu}), not production
-            hardware. The ratios hold inside a table, and the absolute numbers moved with the load on the machine. The
+            hardware. Compare numbers within one table: the absolute numbers moved with the load on the machine, and in two
+            busier batches Rust's lead over PHP-FPM fell to 4.2×–6.7×. The
             full write-up, with the caveats and the cookieless-session case where the gap narrows, is{' '}
             <code>BENCHMARK.md</code> in this example.
           </p>

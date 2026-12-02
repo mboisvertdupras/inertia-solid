@@ -38,7 +38,7 @@ pnpm --filter @inertia-solid/example-laravel-rust check:pages
 The server differs in three ways:
 
 - Validation messages in the Contact form come from Laravel for Rust and may be worded differently.
-- Laravel for Rust adds a `head` prop with the page title, which the adapter ignores. `Head` sets the title in the browser, as in the PHP example.
+- Laravel for Rust adds a `head` prop with the page title. This example leaves the adapter's `serverHead` option off, so the prop is unused and `Head` sets the title in the browser, as in the PHP example.
 - Unknown URLs render Laravel for Rust's own 404 page, not an Inertia page.
 
 ## Tests

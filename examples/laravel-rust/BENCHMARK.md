@@ -2,7 +2,7 @@
 
 **Provisional.** Two other jobs shared the machine during every run. The 1-minute load average was 14.8 at the start and 11.2 at the end, and never fell below 1.0. Read each ratio within its own table. Absolute numbers moved by up to 2× between batches as the other jobs came and went.
 
-Laravel for Rust served the same Inertia pages faster than PHP-FPM in every cell. In the main table it handled 7.1× to 9.6× the requests per second of PHP-FPM. On `/books` as an Inertia JSON visit at 50 concurrent connections, it served 2914 requests per second against 402. Its median latency was 16.6 ms against 122 ms. That figure is the median of 5 alternating 10-second runs per side, with ranges of 2799 to 3167 and 393 to 423. Both servers were CPU-bound on their two cores.
+Laravel for Rust served the same Inertia pages faster than PHP-FPM in every cell. In the main table it handled 7.1× to 9.6× the requests per second of PHP-FPM. On `/books` as an Inertia JSON visit at 50 concurrent connections, it served 2914 requests per second against 402. Its median latency was 16.6 ms against 122 ms. That figure is the median of 5 alternating 10-second runs per side, with ranges of 2799 to 3167 and 393 to 423. Both servers were CPU-bound on their two cores. In two other batches below, run while the machine was busier on average, the same cells gave Rust 4.2× to 6.7× the throughput of PHP-FPM, so read the gap as roughly 4× to 10× depending on what else the machine was running.
 
 Octane with FrankenPHP served 1.4× to 1.7× the throughput of PHP-FPM. Laravel for Rust served 2.8× to 4.3× the throughput of Octane. The Octane cells ran in a later, busier batch, so their Rust-to-PHP-FPM ratios (4.8× to 6.7×) are lower than the main table's.
 
@@ -153,7 +153,7 @@ Tokio's runtime is built with `tokio::runtime::Runtime::new()` (`laravel-rust` 0
 
 ## Reproduce
 
-These steps assume Linux, `taskset`, `oha` on `PATH`, PHP 8.5 with `php-fpm8.5`, nginx, and the Rust and frontend builds from [README.md](README.md). Choose a scratch folder outside the repo and export it as `BENCH_DIR`. The package scripts read it.
+These steps assume Linux, `taskset`, `oha` on `PATH`, PHP 8.5 with `php-fpm8.5`, nginx, and the Rust and frontend builds from [README.md](README.md). Choose a scratch folder outside the repo, on `tmpfs` as in the measured runs (for example under `/dev/shm`), and export it as `BENCH_DIR`. The package scripts read it.
 
 1. Build both frontends from the repo root:
 

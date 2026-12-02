@@ -197,7 +197,7 @@ The React examples in the Inertia documentation apply to this adapter, with thes
 
 ## Example application
 
-[examples/laravel](examples/laravel) is a Laravel 13 application with four pages, a shared layout, a form, and server-side rendering. Its [README](examples/laravel/README.md) has the commands to install, build, and serve it.
+[examples/laravel](examples/laravel) is a Laravel 13 application with five pages, a shared layout, a form, a SQLite-backed list, and server-side rendering. Its [README](examples/laravel/README.md) has the commands to install, build, and serve it.
 
 [examples/laravel-rust](examples/laravel-rust) runs the same pages on a Laravel for Rust server, with the same adapter and no server-side rendering. Its [README](examples/laravel-rust/README.md) has the commands to build and run it.
 
