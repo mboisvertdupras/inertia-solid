@@ -173,3 +173,15 @@ async fn flash_redirects_back_and_flashes_a_message(app: Application) {
         .component("About")
         .has_flash("message");
 }
+
+#[laravel::test]
+async fn an_unknown_url_renders_the_error_page_with_the_shared_user(app: Application) {
+    app.get("/nope")
+        .await
+        .assert_not_found()
+        .assert_inertia()
+        .component("Error")
+        .equals("error.status", 404)
+        .equals("error.message", "Not Found")
+        .equals("auth.user", ada());
+}
