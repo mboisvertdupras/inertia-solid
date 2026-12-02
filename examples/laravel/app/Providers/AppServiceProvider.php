@@ -9,20 +9,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Statuses rendered as the Inertia `Error` page. Server failures keep Laravel's debug page while debugging.
-     */
-    private const ALWAYS = [403, 404];
+    private const ERROR_PAGE_STATUSES = [403, 404];
 
-    private const UNLESS_DEBUG = [500, 503];
+    private const ERROR_PAGE_STATUSES_WITHOUT_DEBUG = [500, 503];
 
     public function boot(): void
     {
         Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
             $status = $response->statusCode();
 
-            $renders = in_array($status, self::ALWAYS, true)
-                || (in_array($status, self::UNLESS_DEBUG, true) && ! config('app.debug'));
+            $renders = in_array($status, self::ERROR_PAGE_STATUSES, true)
+                || (in_array($status, self::ERROR_PAGE_STATUSES_WITHOUT_DEBUG, true) && ! config('app.debug'));
 
             if (! $renders) {
                 return null;
