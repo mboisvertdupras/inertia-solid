@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "pnpm -r --filter './packages/*' build",
-    "build:test-app": "pnpm --filter './packages/solid/test-app' build && pnpm --filter './packages/solid/test-app' build:ssr && pnpm --filter './packages/solid/test-app' build:ssr-auto",
-    "typecheck": "pnpm -r --filter './packages/**' --filter './examples/**' typecheck",
+    "build:test-app": "pnpm --filter './packages/solid/test-app...' build && pnpm --filter './packages/solid/test-app' build:ssr && pnpm --filter './packages/solid/test-app' build:ssr-auto",
+    "typecheck": "pnpm --filter @inertia-solid/solid build && pnpm -r --filter './packages/**' --filter './examples/**' typecheck",
     "lint": "oxlint .",
     "test": "PACKAGE=solid node playwright.js --workers=2",
     "test:ssr": "PACKAGE=solid SSR=true playwright test --project=chromium --workers=2"
