@@ -10,6 +10,12 @@ The gap shrinks when clients send no session cookie. Every request then creates 
 
 The raw `oha` output stayed out of the repo. [`resources/js/benchmark.json`](resources/js/benchmark.json) holds the summary that the demo page renders.
 
+## Pages restyled after the measurements
+
+The pages were restyled with Solid UI and Tailwind CSS after these runs. The benchmark was not run again. The server work per request is unchanged, and so is the size of the initial HTML. A first visit to `/books` returns 2268 bytes before and after, measured with `curl -s <url>/books | wc -c` against the release build with `APP_ENV=production`. Gzipped, it is 1060 bytes before and 1045 bytes after. Only the hashed asset names in the `<link>` and `<script>` tags differ.
+
+The browser downloads more after the HTML. The app stylesheet grew from 10760 to 42873 bytes, and the app script grew from 244039 to 292213 bytes. The self-hosted Geist font adds one or two `woff2` files per first visit: Latin is 29400 bytes and Latin Extended is 16512 bytes. None of these files are part of the measured responses.
+
 ## Main results: PHP-FPM against Laravel for Rust
 
 Each row is 5 runs per side of 10 seconds each, alternated PHP, Rust, PHP, Rust. Throughput is the median with the range in parentheses. Latencies are medians across the 5 runs. Memory is sampled during each run. PHP memory is the sum over the PHP-FPM master, 8 workers, and nginx. PSS counts each shared page once, so it is lower than the RSS sum. Every request returned `200`, with no errors.
