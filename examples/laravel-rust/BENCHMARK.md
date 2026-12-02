@@ -14,7 +14,7 @@ The raw `oha` output stayed out of the repo. [`resources/js/benchmark.json`](res
 
 The pages were restyled with Solid UI and Tailwind CSS after these runs. The benchmark was not run again. The server work per request is unchanged, and so is the size of the initial HTML. A first visit to `/books` returns 2268 bytes before and after, measured with `curl -s <url>/books | wc -c` against the release build with `APP_ENV=production`. Gzipped, it is 1060 bytes before and 1045 bytes after. Only the hashed asset names in the `<link>` and `<script>` tags differ.
 
-The browser downloads more after the HTML. The app stylesheet grew from 10760 to 42873 bytes, and the app script grew from 244039 to 292213 bytes. The self-hosted Geist font adds one or two `woff2` files per first visit: Latin is 29400 bytes and Latin Extended is 16512 bytes. None of these files are part of the measured responses.
+The browser downloads more after the HTML. The app stylesheet grew from 10760 to 42599 bytes, and the app script grew from 244039 to 292146 bytes. The self-hosted Geist font adds one or two `woff2` files per first visit: Latin is 29400 bytes and Latin Extended is 16512 bytes. None of these files are part of the measured responses.
 
 ## Main results: PHP-FPM against Laravel for Rust
 
