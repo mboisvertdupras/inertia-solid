@@ -12,9 +12,6 @@ The adapter supports the Inertia v3 protocol, including:
 - Live props over Laravel Echo
 - Server-side rendering and history encryption
 
-> [!NOTE]
-> `@inertia-solid/solid` is not published to npm yet, and its API may still change.
-
 ## Official documentation
 
 The [Inertia.js v3 documentation](https://inertiajs.com/docs/v3) covers general usage and the protocol. [docs/design.md](docs/design.md) explains how this adapter maps Inertia onto Solid 2.0.
@@ -23,7 +20,19 @@ The [Inertia.js v3 documentation](https://inertiajs.com/docs/v3) covers general 
 
 Your application needs `solid-js` `^2.0.4` and `@solidjs/web` `^2.0.4`, which are peer dependencies of the adapter, and `@solidjs/vite-plugin` `^3.0.1` to compile Solid with Vite. The adapter installs `@inertiajs/core` `3.11.0` as its own dependency.
 
-Until the package is on npm, add it to a pnpm workspace as `"@inertia-solid/solid": "workspace:*"`, as the example application does. The server side is a standard Inertia v3 setup.
+```sh
+npm install @inertia-solid/solid solid-js @solidjs/web
+npm install --save-dev @solidjs/vite-plugin
+```
+
+With pnpm:
+
+```sh
+pnpm add @inertia-solid/solid solid-js @solidjs/web
+pnpm add --save-dev @solidjs/vite-plugin
+```
+
+The server side is a standard Inertia v3 setup.
 
 ### Vite configuration
 

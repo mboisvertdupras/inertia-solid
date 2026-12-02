@@ -1,26 +1,53 @@
 {
   "name": "@inertia-solid/solid",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Inertia.js v3 client adapter for Solid 2.0 (work in progress).",
+  "version": "0.1.0",
+  "description": "Inertia.js v3 client adapter for Solid 2.0.",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mboisvertdupras/inertia-solid.git",
+    "directory": "packages/solid"
+  },
+  "homepage": "https://github.com/mboisvertdupras/inertia-solid/tree/main/packages/solid#readme",
+  "bugs": {
+    "url": "https://github.com/mboisvertdupras/inertia-solid/issues"
+  },
+  "keywords": [
+    "inertia",
+    "inertiajs",
+    "solid",
+    "solidjs",
+    "laravel",
+    "vite",
+    "ssr"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "solid": "./dist/index.js"
     },
     "./server": {
-      "types": "./src/server.ts",
-      "import": "./src/server.ts"
+      "types": "./dist/server.d.ts",
+      "solid": "./dist/server.js"
     },
     "./echo": {
-      "types": "./src/echo.ts",
-      "import": "./src/echo.ts"
+      "types": "./dist/echo.d.ts",
+      "solid": "./dist/echo.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
     "@inertiajs/core": "3.11.0",
