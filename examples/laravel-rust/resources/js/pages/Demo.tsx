@@ -59,7 +59,7 @@ function Chart(props: { rows: Cell[]; sides: Side[]; against: Side; caption: str
 
   return (
     <div class={styles.chart} role="img" aria-label={props.caption}>
-      {props.rows.map((cell, group) => (
+      {props.rows.map((cell) => (
         <div class={styles.group}>
           <div class={styles.groupHead}>
             <span class={styles.groupPage}>{cell.page}</span>
@@ -70,12 +70,10 @@ function Chart(props: { rows: Cell[]; sides: Side[]; against: Side; caption: str
             </span>
           </div>
           <div class={styles.bars}>
-            {props.sides.map((side, index) => {
+            {props.sides.map((side) => {
               const { rps } = stat(cell, side)
-              const delay = `${group * 0.12 + index * 0.08}s`
-
               return (
-                <div class={styles.row} style={{ '--delay': delay }}>
+                <div class={styles.row}>
                   <span class={styles.name}>{sideInfo[side].short}</span>
                   <div class={styles.track}>
                     <div class={`${styles.fill} ${sideInfo[side].fill}`} style={{ width: pct(rps.median) }} />

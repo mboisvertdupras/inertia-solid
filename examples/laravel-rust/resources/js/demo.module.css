@@ -377,9 +377,6 @@
 .fill {
   position: absolute;
   inset: 0 auto 0 0;
-  transform-origin: left center;
-  animation: grow 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both;
-  animation-delay: var(--delay, 0s);
 }
 
 .whisker {
@@ -387,8 +384,6 @@
   top: 50%;
   height: 0;
   border-top: 2px solid var(--ink);
-  animation: fade 0.4s ease-out both;
-  animation-delay: calc(var(--delay, 0s) + 0.7s);
 }
 
 .whisker::before,
@@ -428,18 +423,6 @@
   max-width: 46rem;
   font-size: 0.875rem;
   color: var(--muted);
-}
-
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
 }
 
 /* ---- table ---- */
@@ -742,11 +725,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fill,
-  .whisker {
-    animation: none;
-  }
-
   .pages a {
     transition: none;
   }
