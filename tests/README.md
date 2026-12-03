@@ -73,6 +73,7 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | useHttp, a 422 whose body is not JSON | The submit rejects with `HttpResponseError` and calls `onHttpException`, not `onNetworkError` or `onError`. `processing` ends false. |
 | useHttp, a 3xx the client resolves | A 302 without a `Location`, which Chromium's XHR delivers as a response, rejects with `HttpResponseError` and calls `onHttpException(302)`. The test is skipped on WebKit, because Playwright cannot fulfill a route with a redirect status there. |
 | Link and Form `onBeforeUpdate` | A `<Link>` visit and a `<Form>` submit each run their `onBeforeUpdate` callback. |
+| Link `cacheFor={0}` | A hover prefetch with `cacheFor={0}` is not cached, so a second hover sends a second prefetch request. |
 
 ### Excluded
 
