@@ -136,3 +136,17 @@ test('a Link with cacheFor 0 does not cache its hover prefetch', async ({ page }
 
   await expect.poll(() => prefetches).toBe(2)
 })
+test('usePoll stopped before it settles sends no poll request', async ({ page }) => {
+  await page.goto('/solid-adapter/poll-stopped-early')
+  let polls = 0
+  page.on('request', (request) => {
+    if (request.headers()['x-inertia']) {
+      polls++
+    }
+  })
+
+  await expect(page.locator('#polling')).toHaveText('false')
+  await page.waitForTimeout(500)
+
+  expect(polls).toBe(0)
+})
