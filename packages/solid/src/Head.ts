@@ -6,6 +6,7 @@ import {
   createSignal,
   getOwner,
   isHydrating,
+  onCleanup,
   onSettled,
   runWithOwner,
   useContext,
@@ -104,6 +105,8 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
 
   if (typeof window === 'undefined') {
     provider.update(serializeOnServer(props))
+  } else {
+    onCleanup(provider.disconnect)
   }
 
   // The children render into a detached element once Head settles. A settle inside the root hydration pass mounts
@@ -137,7 +140,6 @@ export default function Head(props: InertiaHeadProps): JSX.Element {
 
         return () => {
           observer.disconnect()
-          provider.disconnect()
           dispose()
         }
       }),
