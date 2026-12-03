@@ -9,7 +9,8 @@
     "typecheck": "pnpm -r --filter './packages/**' --filter './examples/**' typecheck",
     "lint": "oxlint .",
     "test": "PACKAGE=solid node playwright.js --workers=2",
-    "test:ssr": "PACKAGE=solid SSR=true playwright test --project=chromium --workers=2"
+    "test:ssr": "PACKAGE=solid SSR=true playwright test --project=chromium --workers=2",
+    "test:dev": "NODE_ENV=development PACKAGE=solid node playwright.js --workers=2"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

@@ -105,7 +105,7 @@ PACKAGE=solid SSR=true pnpm exec playwright test --project=webkit --workers=2
 
 Upstream runs WebKit only on `macos-15` (`.github/workflows/playwright-webkit.yml:12` at the pin). This box runs Linux WebKit, which differs in a few ways that the spec files do not account for. See "Remaining failures" below.
 
-The root scripts run the Chromium commands. `pnpm test` runs `PACKAGE=solid node playwright.js --workers=2`. Upstream's `playwright.js` adds `--project chromium` and passes every other argument through to `playwright test`. `pnpm test:ssr` runs `PACKAGE=solid SSR=true playwright test --project=chromium --workers=2`. Outside CI, Playwright reuses a server that is already listening on a port. Stop any stale `tests/app` or SSR server before a run.
+The root scripts run the Chromium commands. `pnpm test` runs `PACKAGE=solid node playwright.js --workers=2`. Upstream's `playwright.js` adds `--project chromium` and passes every other argument through to `playwright test`. `pnpm test:ssr` runs `PACKAGE=solid SSR=true playwright test --project=chromium --workers=2`. `pnpm test:dev` runs `pnpm test` with `NODE_ENV=development`, so Vite builds the test app against Solid's development build. That build keeps checks the production build strips, such as the error for a signal write in a component body. Outside CI, Playwright reuses a server that is already listening on a port. Stop any stale `tests/app` or SSR server before a run.
 
 Build the test app without the suite:
 
