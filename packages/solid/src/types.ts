@@ -1,5 +1,4 @@
 import type { LayoutCallbackReturn, SharedPageProps } from '@inertiajs/core'
-import type { JSX } from '@solidjs/web'
 import type { Component } from 'solid-js'
 
 /** Any component. A layout takes `children`; a page takes its props. */
@@ -21,7 +20,7 @@ export type RenderFunction = {
   (component: RenderComponent, children?: RenderNode[], key?: number | null): RenderNode
 }
 
-type Layout = Component<{ children: JSX.Element }>
+type Layout = RenderComponent
 
 /** Picks persistent layouts from the shared page props. */
 export type LayoutCallback = (props: SharedPageProps) => LayoutCallbackReturn<Layout>

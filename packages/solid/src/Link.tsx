@@ -24,8 +24,11 @@ interface BaseInertiaLinkProps extends LinkComponentBaseProps {
   children?: JSX.Element
 }
 
+type AnchorAttributes = JSX.AnchorHTMLAttributes<HTMLElement>
+
 export type InertiaLinkProps = BaseInertiaLinkProps &
-  Omit<JSX.AnchorHTMLAttributes<HTMLElement>, keyof BaseInertiaLinkProps>
+  Omit<AnchorAttributes, keyof BaseInertiaLinkProps> &
+  Omit<JSX.ButtonHTMLAttributes<HTMLElement>, keyof AnchorAttributes | keyof BaseInertiaLinkProps>
 
 /** Props of the link that must not reach the element. */
 const linkOnlyProps = new Set<PropertyKey>([

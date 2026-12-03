@@ -13,7 +13,7 @@ export interface WhenVisibleSlotProps {
 export interface WhenVisibleProps {
   /** Plain children, or a render function receiving `{ fetching }`. */
   children: Slot<WhenVisibleSlotProps>
-  fallback: JSX.Element | (() => JSX.Element)
+  fallback?: JSX.Element | (() => JSX.Element)
   data?: string | string[]
   params?: ReloadOptions
   buffer?: number
