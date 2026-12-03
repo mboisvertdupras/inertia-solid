@@ -150,10 +150,8 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
 
   // With only `click` to prefetch, the response is meant for the visit that follows, so it is not cached.
   const cacheFor = () => {
-    const given = props.cacheFor ?? 0
-
-    if (given !== 0) {
-      return given
+    if (props.cacheFor !== undefined) {
+      return props.cacheFor
     }
 
     return modes().length === 1 && modes()[0] === 'click' ? 0 : config.get('prefetch.cacheFor')
