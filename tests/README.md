@@ -76,6 +76,8 @@ The following 11 tests are guarded by `PACKAGE !== 'react'`, so they skip under 
 | Link `cacheFor={0}` | A hover prefetch with `cacheFor={0}` is not cached, so a second hover sends a second prefetch request. |
 | usePoll stopped before it settles | A page calls `stop()` in its body on a poll that starts automatically. `polling` reads false, and no poll request goes out. |
 
+`Pages/SolidAdapter/TypeScriptComponents.tsx` has no Playwright test. `pnpm typecheck` checks it, as it checks upstream's `Pages/TypeScript*` pages. It uses a layout with a required prop, `<Link as="button" disabled>` and a `<WhenVisible>` without a `fallback`.
+
 ### Excluded
 
 - `tests/core/*.test.ts` is not copied. These five files unit-test core internals by importing `../../packages/core/src/*`, which this repo does not contain because core comes from npm. They never touch an adapter.
