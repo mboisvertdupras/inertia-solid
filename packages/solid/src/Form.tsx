@@ -42,7 +42,7 @@ const formOnlyProps = new Set<PropertyKey>([
   'options', 'onStart', 'onProgress', 'onFinish', 'onBefore', 'onCancel', 'onSuccess', 'onError', 'onHttpException',
   'onNetworkError', 'onFlash', 'onCancelToken', 'onSubmitComplete', 'disableWhileProcessing', 'cancelOnUnmount',
   'resetOnError', 'resetOnSuccess', 'setDefaultsOnSuccess', 'invalidateCacheTags', 'validateFiles',
-  'validationTimeout', 'withAllErrors', 'component', 'instant', 'children', 'ref',
+  'validationTimeout', 'withAllErrors', 'component', 'instant', 'children', 'ref', 'onBeforeUpdate',
 ])
 
 const fieldEvents = ['input', 'change', 'reset'] as const
@@ -164,6 +164,7 @@ function FormImpl(props: FormProps): JSX.Element {
     optimistic: props.optimistic ? (pageProps) => props.optimistic?.(pageProps, data) : undefined,
     onCancelToken: props.onCancelToken,
     onBefore: props.onBefore,
+    onBeforeUpdate: props.onBeforeUpdate,
     onStart: props.onStart,
     onProgress: props.onProgress,
     onFinish: props.onFinish,
