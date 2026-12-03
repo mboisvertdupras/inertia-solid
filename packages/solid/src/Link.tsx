@@ -33,6 +33,7 @@ const linkOnlyProps = new Set<PropertyKey>([
   'except', 'headers', 'queryStringArrayFormat', 'async', 'viewTransition', 'instant', 'pageProps', 'prefetch',
   'cacheFor', 'cacheTags', 'onClick', 'children', 'onCancelToken', 'onBefore', 'onStart', 'onProgress', 'onFinish',
   'onCancel', 'onSuccess', 'onError', 'onHttpException', 'onNetworkError', 'onFlash', 'onPrefetching', 'onPrefetched',
+  'onBeforeUpdate',
 ])
 
 /** The event that starts a prefetch. `hover` waits out a delay, `click` starts on press, and `null` never prefetches. */
@@ -129,6 +130,7 @@ export default function Link(props: InertiaLinkProps): JSX.Element {
       viewTransition: props.viewTransition ?? false,
       onCancelToken: props.onCancelToken,
       onBefore: props.onBefore,
+      onBeforeUpdate: props.onBeforeUpdate,
       onStart: (pending: PendingVisit) => {
         setVisitsInFlight((count) => count + 1)
         props.onStart?.(pending)
