@@ -119,3 +119,20 @@ test('Link and Form run onBeforeUpdate before the page updates', async ({ page }
   await page.getByRole('button', { name: 'Submit' }).click()
   await expect(page.locator('#calls')).toHaveText('link, form')
 })
+test('a Link with cacheFor 0 does not cache its hover prefetch', async ({ page }) => {
+  await page.goto('/solid-adapter/link-cache-for-zero')
+  let prefetches = 0
+  page.on('requestfinished', (request) => {
+    if (request.headers().purpose === 'prefetch') {
+      prefetches++
+    }
+  })
+  const link = page.getByRole('link', { name: 'Prefetch' })
+
+  await link.hover()
+  await expect.poll(() => prefetches).toBe(1)
+  await page.mouse.move(0, 0)
+  await link.hover()
+
+  await expect.poll(() => prefetches).toBe(2)
+})
