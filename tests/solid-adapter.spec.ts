@@ -109,3 +109,13 @@ test.describe('useHttp with a failing response that is not a validation error', 
     await expect(page.locator('#processing')).toBeHidden()
   })
 })
+
+test('Link and Form run onBeforeUpdate before the page updates', async ({ page }) => {
+  await page.goto('/solid-adapter/before-update-callbacks')
+
+  await page.getByRole('link', { name: 'Visit' }).click()
+  await expect(page.locator('#calls')).toHaveText('link')
+
+  await page.getByRole('button', { name: 'Submit' }).click()
+  await expect(page.locator('#calls')).toHaveText('link, form')
+})
