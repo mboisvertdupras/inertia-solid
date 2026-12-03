@@ -81,6 +81,8 @@ export default async function createInertiaApp<S extends PageProps = Shared>({
     config.set('nonce', nonce)
   }
 
+  const scriptNonce = config.get('nonce')
+
   if (http) {
     httpModule.setClient(http)
   }
@@ -119,11 +121,11 @@ export default async function createInertiaApp<S extends PageProps = Shared>({
         : withApp
           ? withApp(app, { ssr: true, page })
           : app(),
-      { nonce },
+      { nonce: scriptNonce },
     )
 
     // `hydrate` needs Solid's bootstrap (`_$HY`) in the document before the app script runs
-    return { head: [generateHydrationScript({ nonce }), ...head], body: buildSSRBody(id, page, html) }
+    return { head: [generateHydrationScript({ nonce: scriptNonce }), ...head], body: buildSSRBody(id, page, html) }
   }
 
   if (isServer) {
