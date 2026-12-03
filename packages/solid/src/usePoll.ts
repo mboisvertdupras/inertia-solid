@@ -18,7 +18,7 @@ export default function usePoll(
   options: PollOptions = { autoStart: true },
 ): InertiaPoll {
   let autoStart = options.autoStart ?? true
-  const [polling, setPolling] = createSignal(autoStart)
+  const [polling, setPolling] = createSignal(autoStart, { ownedWrite: true })
   let poll: ReturnType<typeof router.poll> | undefined
 
   onSettled(() => {
