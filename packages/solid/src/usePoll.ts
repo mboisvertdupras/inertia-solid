@@ -17,7 +17,7 @@ export default function usePoll(
   requestOptions: ReloadOptions | (() => ReloadOptions) = {},
   options: PollOptions = { autoStart: true },
 ): InertiaPoll {
-  const autoStart = options.autoStart ?? true
+  let autoStart = options.autoStart ?? true
   const [polling, setPolling] = createSignal(autoStart)
   let poll: ReturnType<typeof router.poll> | undefined
 
@@ -29,10 +29,12 @@ export default function usePoll(
 
   return {
     start() {
+      autoStart = true
       poll?.start()
       setPolling(true)
     },
     stop() {
+      autoStart = false
       poll?.stop()
       setPolling(false)
     },
