@@ -26,7 +26,7 @@ Root `package.json` and `pnpm-workspace.yaml` are written for this repo, not cop
 
 ### Edits to copied files
 
-Each edit makes `solid` the only valid and default `PACKAGE`, with the app on port 13721 and ssr-auto on port 13722. The SSR server keeps upstream's port 13714. The `vue3`, `react` and `svelte` port entries stay in place but are unreachable, because each `adapters` list accepts only `solid`.
+Each edit but one makes `solid` the only valid and default `PACKAGE`, with the app on port 13721 and ssr-auto on port 13722. The SSR server keeps upstream's port 13714. The `vue3`, `react` and `svelte` port entries stay in place but are unreachable, because each `adapters` list accepts only `solid`. The edit to `tests/form-helper.spec.ts` is the exception. It skips a test that cannot apply to Solid.
 
 | File | Edit |
 | --- | --- |
@@ -35,16 +35,17 @@ Each edit makes `solid` the only valid and default `PACKAGE`, with the app on po
 | `tests/app/helpers.js` | The `PACKAGE` default `'vue3'` becomes `'solid'`. |
 | `tests/app/ssr.js` | `SSR_AUTO_PORTS` gains `solid: 13722`. The `PACKAGE` default `'vue3'` becomes `'solid'`. |
 | `tests/ssr.spec.ts` | `SSR_AUTO_PORTS` gains `solid: 13722`. The `PACKAGE` default `'vue3'` becomes `'solid'`. |
+| `tests/form-helper.spec.ts` | The Reserved Keys `test.skip` condition `process.env.PACKAGE === 'react'` becomes `process.env.PACKAGE === 'react' \|\| process.env.PACKAGE === 'solid'`. The reason string stays as upstream wrote it. The test expects the Vue and Svelte error that says form members overwrite data keys with the same name. The Solid form keeps its fields under `form.data`, as React's does, so no field can collide with a member, and the adapter logs no such error. |
 
 To see the exact diff, run the following command, with `$UPSTREAM` set to a checkout of the pin:
 
 ```sh
-for f in playwright.config.ts tests/app/server.js tests/app/helpers.js tests/app/ssr.js tests/ssr.spec.ts; do
+for f in playwright.config.ts tests/app/server.js tests/app/helpers.js tests/app/ssr.js tests/ssr.spec.ts tests/form-helper.spec.ts; do
 	diff -u "$UPSTREAM/$f" "$f"
 done
 ```
 
-No other spec file is edited. Specs that branch on `process.env.PACKAGE` keep their upstream branches. Under `PACKAGE=solid`, the tests guarded by `PACKAGE !== 'react'`, `!== 'vue3'` or `!== 'svelte'` report as skipped. These tests live in `svelte.spec.ts`, `plugin.spec.ts`, `use-page.spec.ts`, and parts of `configure-inertia-app.spec.ts`, `default-layout.spec.ts`, `form-component.spec.ts`, `form-helper.spec.ts`, `manual-visits.spec.ts` and `pages.spec.ts`.
+No other spec file is edited, and the `tests/form-helper.spec.ts` edit changes only the Reserved Keys skip condition. Specs that branch on `process.env.PACKAGE` keep their upstream branches. Under `PACKAGE=solid`, the tests guarded by `PACKAGE !== 'react'`, `!== 'vue3'` or `!== 'svelte'` report as skipped. These tests live in `svelte.spec.ts`, `plugin.spec.ts`, `use-page.spec.ts`, and parts of `configure-inertia-app.spec.ts`, `default-layout.spec.ts`, `form-component.spec.ts`, `form-helper.spec.ts`, `manual-visits.spec.ts` and `pages.spec.ts`.
 
 ### Known coverage gap: React-only tests
 
@@ -115,7 +116,7 @@ pnpm build && pnpm build:ssr && pnpm build:ssr-auto
 
 ## Skipped tests
 
-Every skip comes from a guard in upstream's spec file, unchanged. "C" and "W" mark the client-mode Chromium and WebKit runs.
+Every skip comes from a guard in upstream's spec file. Each guard is unchanged except the Reserved Keys guard in `form-helper.spec.ts`. "C" and "W" mark the client-mode Chromium and WebKit runs.
 
 | Guard | Tests | C | W | Why it does not apply to Solid |
 | --- | --- | ---: | ---: | --- |
@@ -125,6 +126,7 @@ Every skip comes from a guard in upstream's spec file, unchanged. "C" and "W" ma
 | `form-helper.spec.ts:70`, `PACKAGE !== 'react'` | 3 | 3 | 3 | These pages check that `post` sees a `setData` from the same tick through React's ref beside its batched `setState`. The Solid form reads the store's pending writes with `snapshot` (`packages/solid/src/useFormState.ts:102`). The unguarded tests at `form-helper.spec.ts:37`, `:46` and `:59` check same-tick `setData` and `post` for every adapter, and pass. |
 | `form-helper.spec.ts:1124`, `PACKAGE !== 'react'` | 2 | 2 | 2 | It checks component re-renders and a `useEffect` that runs once per change. Solid has neither. |
 | `form-helper.spec.ts:1159`, `PACKAGE !== 'vue3'` | 6 | 6 | 6 | The Vue Options API and `v-model`. |
+| `form-helper.spec.ts:1236`, `PACKAGE === 'react' \|\| PACKAGE === 'solid'` (edited, see "Edits to copied files") | 1 | 1 | 1 | It checks the Vue and Svelte error for a data key that names a form member. The Solid form keeps its fields under `form.data`, as React's does, so none can collide. |
 | `history-quota.spec.ts:10`, `browserName !== 'webkit'` | 4 | 4 | 0 | WebKit's ~64 MB `history.state` limit. Chromium has no such limit, so the 4 tests run only on WebKit, where they pass. |
 | `links.spec.ts:578`, `:743`, `test.skip(...)` | 2 | 2 | 2 | Upstream disables both back-button-from-another-website tests for every adapter. |
 | `manual-visits.spec.ts:1442`, `PACKAGE !== 'vue3'` | 1 | 1 | 1 | Vue proxies in history state. |
@@ -134,7 +136,7 @@ Every skip comes from a guard in upstream's spec file, unchanged. "C" and "W" ma
 | `prefetch.spec.ts:548`, `test.skip(...)` | 1 | 1 | 1 | Upstream disables the SWR test with two `cacheFor` values for every adapter. |
 | `svelte.spec.ts:5`, `PACKAGE !== 'svelte'` | 1 | 1 | 1 | Svelte's page store. |
 | `use-page.spec.ts:4`, `PACKAGE !== 'vue3' && PACKAGE !== 'svelte'` | 5 | 5 | 5 | Upstream runs these only for Vue and Svelte. React's `usePage` has the same shape as Solid's, and React skips them too. |
-| Total | | 35 | 32 | |
+| Total | | 36 | 33 | |
 
 The 11 React-only tests are listed again under "Known coverage gap" above.
 
@@ -253,7 +255,7 @@ The following steps move the pin from the current commit (`OLD`) to a new one (`
 	diff "$UPSTREAM/playwright.js" playwright.js
 	```
 
-	The only expected differences are this `README.md` and the five edited files listed above. Four of the five are under `tests/`, and the fifth is `playwright.config.ts`.
+	The only expected differences are this `README.md` and the six edited files listed above. Five of the six are under `tests/`, and the sixth is `playwright.config.ts`.
 
 4. Copy the new files over:
 
@@ -270,7 +272,7 @@ The following steps move the pin from the current commit (`OLD`) to a new one (`
 		| awk '$1 ~ /^[DR]/ { print $2 }' | grep -v '^tests/core/' | xargs -r git rm --ignore-unmatch
 	```
 
-5. Re-apply the edits from the edits table to the five edited files. Check each new `adapters` list, port map and `PACKAGE` default with `grep -n "PACKAGE\|adapters\|1371" playwright.config.ts tests/app/*.js tests/ssr.spec.ts`.
+5. Re-apply the edits from the edits table to the six edited files. Check each new `adapters` list, port map and `PACKAGE` default with `grep -n "PACKAGE\|adapters\|1371" playwright.config.ts tests/app/*.js tests/ssr.spec.ts`.
 6. Add any new spec file to the list in this README. Exclude a spec only with a written reason.
 7. Port each changed React test-app file to the same path under `packages/solid/test-app`:
 
