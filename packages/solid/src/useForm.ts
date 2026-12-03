@@ -12,7 +12,6 @@ import {
   type UseFormSubmitOptions,
   type VisitOptions,
 } from '@inertiajs/core'
-import { createRoot, runWithOwner } from 'solid-js'
 import type { FormHelper, PrecognitiveArguments, Precognition } from './formHelper'
 import useFormState from './useFormState'
 
@@ -36,48 +35,6 @@ export type InertiaPrecognitiveFormProps<TForm extends object> = InertiaFormProp
 /** Every verb is `submit(verb, url, options)`. */
 const verbs = ['get', 'post', 'put', 'patch', 'delete', 'query'] as const satisfies readonly Method[]
 
-let reservedFormKeys: Set<string> | null = null
-let bootstrapping = false
-
-/** Logs an error for data keys that name a form member, as the Vue and Svelte adapters do. */
-function validateFormDataKeys<TForm extends object>(data: TForm): void {
-  if (bootstrapping) {
-    return
-  }
-
-  if (reservedFormKeys === null) {
-    bootstrapping = true
-    try {
-      // A detached root takes no hydration id, so the one-off probe cannot shift the ids of the component that runs it
-      reservedFormKeys = runWithOwner(null, () =>
-        createRoot((dispose) => {
-          const keys = new Set(Object.keys(useForm({})))
-          dispose()
-
-          return keys
-        }),
-      )
-    } catch {
-      // Solid dev can throw when the first useForm runs inside a computation; skip validation for this call and retry on the next
-    } finally {
-      bootstrapping = false
-    }
-
-    if (reservedFormKeys === null) {
-      return
-    }
-  }
-
-  const conflicts = Object.keys(data).filter((key) => reservedFormKeys!.has(key))
-
-  if (conflicts.length > 0) {
-    console.error(
-      `[Inertia] useForm() data contains field(s) that conflict with form properties: ${conflicts.map((k) => `"${k}"`).join(', ')}. ` +
-        `These fields will be overwritten by form methods/properties. Please rename these fields.`,
-    )
-  }
-}
-
 export default function useForm<TForm extends FormDataType<TForm>>(
   ...args: PrecognitiveArguments<TForm>
 ): InertiaPrecognitiveFormProps<TForm>
@@ -86,7 +43,6 @@ export default function useForm<TForm extends FormDataType<TForm>>(
   ...args: UseFormArguments<TForm>
 ): InertiaFormProps<TForm> | InertiaPrecognitiveFormProps<TForm> {
   const { rememberKey, data, precognitionEndpoint } = UseFormUtils.parseUseFormArguments<TForm>(...args)
-  validateFormDataKeys(typeof data === 'function' ? data() : data)
   const state = useFormState<TForm>({ data, rememberKey, precognitionEndpoint })
 
   let cancelToken: CancelToken | null = null
